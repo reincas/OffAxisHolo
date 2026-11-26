@@ -33,7 +33,12 @@ dependencies = [
 gpu = [
     "cupy-cuda13x>=13.6"
 ]
+# Reader of nanofactorysystem experiment files and DHMConnect raw archives (K12).
+io = [
+    "h5py>=3.10"
+]
 dev = [
+    "h5py>=3.10",
     "black",
     "ruff",
     "pytest"

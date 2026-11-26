@@ -484,3 +484,18 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** `python -m pytest` (Python 3.12.3, incl. golden and import hygiene): 244 passed, 12 skipped; ruff, black clean. Focus study (63x preset, step 0.25 µm, n = 1.0; whole field): print DOE1 −2.71, rect1 −2.01, stair1 −2.59, developed DOE1 −3.70, rect1 −2.79, stair1 −3.75 µm — reproduces `docs/reconstruction_order.md` §5b. Central-half ROI: print DOE1 −3.93, rect1 −1.08, stair1 −2.65; developed −3.66 / −3.26 / −3.69 µm. n = 1.508 (central half): print −6.00 (edge), −1.97, −3.96 µm. About 0.8 s per distance at 1024² double on the office PC.
 - **Commits:** `c7ba13b` feat(realtime): add focus sweep and the propagation index per request [K10], `ca350ae` feat(tools): add the focus study script for real holograms [K10], plus the `docs(todo)` commit. Branch `feat/k10-focus-sweep` (from `Holo_HR`, independent of `feat/k17-frame-gating`), not merged.
 - **Follow-ups:** K22 (default z per objective: 20x data, ROI rule, maintainer decision G4). The estimate is ROI-sensitive; nanofactorysystem T107 should evaluate the sweep on the corner markers only. DHMConnect DL-B4 note added (z with index, autofocus). Branches K17 and K10 both touch `core.py` / `api.py`; expect a small merge conflict in `OffAxisPipeline.push` / `ReconstructionSession.__init__` when both are merged.
+
+### 2026-11-26 14:12 CET — [K12] Replay reader for experiment files and the raw archive
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/io/experiment.py` (new): `open_experiment`, `list_captures`, `read_capture` (`ExperimentCapture` with holograms, device, service job attributes, `FrameRecord`s), `read_products`, `list_groups`, `read_layer_product`, `read_raw_archive` (`RawFrames`, SHA-256 check), `resolve_raw_path`, `capture_frames`, `iter_dhm_captures`; `h5py` imported on first use, HDF5 file locking always off.
+  - `tools/replay_experiment.py` (new): `replay()` and command line; background from a capture or a stored model (K7); optional `.npz` / `.json` output per capture.
+  - `tests/realtime/test_replay_experiment.py` (new): the vendored nanofactorysystem example (captures, products, groups, legacy holograms, refused capture without frames), a synthetic file of the documented layout with a background, a legacy object capture and a service capture whose frames are in a raw archive file; replay equals `reconstruct_frames` within 1e-6 rad; command line.
+  - `tests/fixtures/nanofactorysystem_dhm_example.h5` (new): copy of nanofactorysystem `test/storage/data/dhm_example/experiment.h5` (`c4f768d` there).
+  - `tests/test_import_hygiene.py`: `offaxisholo.io.experiment` in the light-import list.
+  - `pyproject.toml`: extra `io` (`h5py>=3.10`), `h5py` in `dev`.
+  - `README.md`: experiment files and raw archive in "Product Interface".
+  - `TODO.md`: K12 to Done. `WORKLOG.md`: this entry.
+- **Tests:** fresh venv (Python 3.12, CPU): `python -m pytest` 272 passed, 14 skipped (incl. `test_offline_golden.py` and `test_import_hygiene.py`); pre-commit black + ruff passed.
+- **Commits:** `3086217` feat(io): read experiment files and raw archives for replay [K12]; this docs(todo) commit.
+- **Follow-ups:** K13 (N-study) can read archived captures with `capture_frames`; the layouts come from nanofactorysystem T83 / T79 and DHMConnect DL-B7 (cross-repository work package AP4, planning 2026-11-26).
