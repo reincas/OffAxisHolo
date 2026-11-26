@@ -96,17 +96,6 @@ All decisions O1–O11 and the global decisions that block todos here were taken
 
 ### Phase 2 — Replay, N-study, public API
 
-- [ ] K12: Replay reader for experiment files and the raw archive [phase: 2]
-  - Priority: high
-  - Size: M
-  - Depends on: K6
-  - Done when:
-    - `offaxisholo.io.experiment` reads hologram stacks, device parameters and products from
-      `experiment.h5` (layout: `docs/design/EXPERIMENT_STORAGE.md` in NanoFactorySystem_automated) and
-      from raw archive files of DHMConnect, with `h5py` only and without HDF5 file locking;
-    - `tools/replay_experiment.py` reconstructs captures from it;
-    - a test builds a small file with the documented layout and replays it.
-
 - [ ] K13: N-study [phase: 2]
   - Priority: medium
   - Size: S
@@ -457,6 +446,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Done
 
+- [x] K12: Replay reader for experiment files and the raw archive — 2026-11-26 — `offaxisholo.io.experiment` reads nanofactorysystem `experiment.h5` (schema 1.3, `EXPERIMENT_STORAGE.md` §15 there: captures, service attributes, frame records, `ProductSet` / `LayerProduct`) and DHMConnect raw archive files (`docs/RAW_ARCHIVE.md`, DL-B7) with `h5py` only and locking off; `capture_frames` takes frames from the file or the archive (`raw_root`, SHA-256 check); `tools/replay_experiment.py` reconstructs every DHM capture; tests with the vendored nanofactorysystem example and a synthetic file — commits: `3086217`.
 - [x] K17: Frame gating for the sliding and EMA modes — 2026-11-19 — `AveragingConfig.gate` (metric → (lower, upper)) is evaluated per frame on the device into a 0/1 weight; sliding averages sum(wU)/sum(w) over the window, EMA steps only on accepted frames (equals the plain EMA of the accepted frames); gated frames get `used = False` and a `"gated: …"` reason, `quality.n_frames_gated`; hot-path check and CuPy test exist — commits: `71e26ab`.
 - [x] K15: Public API and documentation — 2026-11-19 — `offaxisholo.__version__`, `offaxisholo.git_revision()` (short hash, `-dirty`, cached) recorded as `versions.offaxisholo_git` in every result; `offaxisholo.realtime` exports and docstring list the entry points; README section "Product Interface" (and OAH-E06 README fixes) — commits: `99c143e`, `4ae30d6`.
 - [x] K8: Quality numbers — 2026-11-19 — SA4 reference ladder (a-priori mask via `set_reference_mask` / `reconstruct_frames(reference_mask=...)` → border ring → whole field) for piston, per-frame noise and `quality`; `phase_noise_rad` after piston + plane removal (null for the whole field), warning below `min_reference_fraction`; new per-frame metric and `quality.sideband_snr` (sideband vs Nyquist-corner noise block) — commits: `0c4a3b8`.
