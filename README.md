@@ -162,6 +162,12 @@ result = session.result(z=-2.6e-6)
   (`METRIC_NAMES`).
 * **Background:** `session.background_model()` stores a reusable `BackgroundModel` (id, age, hash).
 * **Version:** `offaxisholo.__version__`; `offaxisholo.git_revision()` gives the short git hash of the source tree.
+* **Experiment files and raw archive (K12):** `offaxisholo.io.experiment` reads nanofactorysystem `experiment.h5`
+  (layout `EXPERIMENT_STORAGE.md` §15 there: captures, `ProductSet` / `LayerProduct` as `header_json` + buffers, frame
+  records, `raw_ref`) and DHMConnect raw archive files (`docs/RAW_ARCHIVE.md` there) with `h5py` only (extra `io`) and
+  without HDF5 file locking. `capture_frames(path, capture_id, raw_root=...)` returns the raw frames from the file or
+  from the archive; `tools/replay_experiment.py EXPERIMENT --config CONFIG.json --background CAPTURE_ID` reconstructs
+  every DHM capture of a file.
 
 ---
 
