@@ -287,15 +287,6 @@ wish list in its `todo.txt`).
   - Repository created by the maintainer on 2026-12-02: `https://github.com/hannesrobben/nfqt`, cloned to
     `Code/nfqt` (base branch `main`, so far only LICENSE and README); the skeleton is built when L10 starts.
 
-- [ ] K23: Intermediate stages for the GUI (`demod_preview`) [phase: 6]
-  - Priority: medium
-  - Size: M
-  - Depends on: K6
-  - Done when: one function returns the intermediate stages of one hologram for a given configuration (log
-    spectrum, mask, cropped sideband, field before and after compensation, phase, intensity) from the same code path
-    as the realtime kernel, without a second implementation; its final phase equals `reconstruct_frames` within
-    1e-9 rad; `test_offline_golden.py` unchanged; runs on the CPU without Qt.
-
 - [ ] K24: Pixel-wise stability map of a frame stack (review of 2026-12-02, P2) [phase: 6]
   - Priority: medium
   - Size: S
@@ -593,6 +584,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Done
 
+- [x] K23: Intermediate stages for the GUI (`demod_preview`) — 2026-12-02 — `offaxisholo.realtime.demod_preview` returns a `DemodPreview` (windowed hologram, centred log spectrum, sideband filter, cropped sideband, field raw / after piston / compensated / propagated, phase, intensity) taken from `OffAxisPipeline` itself; phase equals the kernel path within 1e-9 rad (the float32 `ReconstructionResult` of `reconstruct_frames` within its rounding, 1e-5 rad), golden unchanged, CPU without Qt — commits: `8307147`.
 - [x] K12: Replay reader for experiment files and the raw archive — 2026-11-26 — `offaxisholo.io.experiment` reads nanofactorysystem `experiment.h5` (schema 1.3, `EXPERIMENT_STORAGE.md` §15 there: captures, service attributes, frame records, `ProductSet` / `LayerProduct`) and DHMConnect raw archive files (`docs/RAW_ARCHIVE.md`, DL-B7) with `h5py` only and locking off; `capture_frames` takes frames from the file or the archive (`raw_root`, SHA-256 check); `tools/replay_experiment.py` reconstructs every DHM capture; tests with the vendored nanofactorysystem example and a synthetic file — commits: `3086217`.
 - [x] K17: Frame gating for the sliding and EMA modes — 2026-11-19 — `AveragingConfig.gate` (metric → (lower, upper)) is evaluated per frame on the device into a 0/1 weight; sliding averages sum(wU)/sum(w) over the window, EMA steps only on accepted frames (equals the plain EMA of the accepted frames); gated frames get `used = False` and a `"gated: …"` reason, `quality.n_frames_gated`; hot-path check and CuPy test exist — commits: `71e26ab`.
 - [x] K15: Public API and documentation — 2026-11-19 — `offaxisholo.__version__`, `offaxisholo.git_revision()` (short hash, `-dirty`, cached) recorded as `versions.offaxisholo_git` in every result; `offaxisholo.realtime` exports and docstring list the entry points; README section "Product Interface" (and OAH-E06 README fixes) — commits: `99c143e`, `4ae30d6`.
