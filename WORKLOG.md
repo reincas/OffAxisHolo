@@ -548,3 +548,19 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** `python -m pytest` (Python 3.14 venv, NumPy backend): 284 passed, 14 skipped (GPU); `test_offline_golden.py` unchanged and passing; ruff and black clean.
 - **Commits:** `8307147` feat(realtime): add demod_preview with the stages of one hologram [K23], plus the docs commit and this docs(todo) commit on `feat/k23-demod-preview`.
 - **Follow-ups:** "equals `reconstruct_frames` within 1e-9 rad" holds for the double kernel path; the product result stores float32 phase, so against it only its rounding holds (noted in the Done entry). Merged into `Holo_HR` locally on the maintainer's session instruction (merge before the next branch).
+
+### 2026-12-02 20:21 CET — [K26] UI metadata and units in the configuration classes
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/ui_meta.py` (new): `UI_KEYS`, `UNIT_SUFFIXES`, `COUNT_UNITS`, `ui`, `ui_field`, `field_ui`, `renamed_fields` (old field names as keyword, `replace` argument and attribute with a `DeprecationWarning`).
+  - `src/offaxisholo/realtime/config.py`: UI metadata on every field; `PropagationConfig.z` → `z_m`, `DHMConfig.wavelength` → `wavelength_m`, `DHMConfig.pixel_pitch` → `pixel_pitch_m`; `from_dict` accepts the old keys with a warning.
+  - `src/offaxisholo/realtime/focus.py`: `AutofocusConfig` metadata, `AUTOFOCUS_ROIS`. `src/offaxisholo/realtime/selection.py`: `SelectionPolicy` metadata.
+  - `src/offaxisholo/realtime/core.py`, `result.py`, `src/offaxisholo/config/parameter_set.py`: new field names.
+  - `tools/focus_study.py`, `tools/noise_vs_n.py`, `tests/benchmark_realtime.py`, `tests/realtime/synthetic_dhm.py`, `test_api.py`, `test_background.py`, `test_config.py`, `test_contract.py`, `test_core.py`, `test_focus.py`, `test_parameter_set.py`, `test_preview.py`, `test_replay_experiment.py`, `test_result.py`, `test_timing.py`: new field names.
+  - `tests/realtime/test_ui_meta.py` (new): 26 tests (labels and keys, unit suffixes, choices, ranges against `validate`, defaults, deprecation path, JSON round trip with old keys, helpers).
+  - `README.md`: example with `z_m`. `CLAUDE.md`: `config.py` bullet.
+  - `TODO.md`: K26 to Done, new K28 (found during K26). `WORKLOG.md`: this entry.
+  - `_system/OPERATION_CHANGES.md`, `.de.md` (outside Git): K26 entry (renamed fields, JSON keys, `config_hash`).
+- **Tests:** `python -m pytest -W "error:.*K26:DeprecationWarning"` (Python 3.14 venv, NumPy backend): 310 passed, 14 skipped (GPU), no use of an old name left; `test_offline_golden.py` passes unchanged; ruff and black clean.
+- **Commits:** `0c3161f` feat(config): add UI metadata and unit names to the configurations [K26], `c10c2fb` docs(config): document the unit names and UI metadata [K26], plus this docs(todo) commit on `feat/k26-ui-metadata`.
+- **Follow-ups:** K28 (DHMConnect and MIRA tests still use `wavelength=` / `pixel_pitch=` and only warn; removal of the aliases is a maintainer decision). The limits in the metadata are the validated ranges; real working ranges for the GUI (e.g. eps_rel, z) are not measured yet.
