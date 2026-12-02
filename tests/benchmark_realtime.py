@@ -89,12 +89,14 @@ def synchronize(gpu):
 def benchmark(n, crop, precision, padding, backend_name, frames, metrics=False):
     gpu = backend_name == "cupy"
     config = RealtimeConfig(
-        dhm=DHMConfig(wavelength=0.675e-6, pixel_pitch=(0.1e-6, 0.1e-6), dc_radius=10),
+        dhm=DHMConfig(
+            wavelength_m=0.675e-6, pixel_pitch_m=(0.1e-6, 0.1e-6), dc_radius=10
+        ),
         demod=DemodConfig(
             size=n, order=(-n // 4, -n // 4), crop=crop, radius=n / 8 - 1
         ),
         compensation=CompensationConfig(piston=True),
-        propagation=PropagationConfig(z=(-2e-6,), padding=padding),
+        propagation=PropagationConfig(z_m=(-2e-6,), padding=padding),
         metrics=MetricsConfig(enabled=metrics, saturation_level=65535.0),
         precision=precision,
         backend=backend_name,

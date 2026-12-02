@@ -41,7 +41,7 @@ def _config():
     return make_config(
         demod={"crop": 64, "radius": 20},
         compensation={"ref_border": 8},
-        propagation={"z": (-2.6e-6,)},
+        propagation={"z_m": (-2.6e-6,)},
     )
 
 

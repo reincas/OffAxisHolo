@@ -382,7 +382,7 @@ class OffAxisPipeline:
                 shape,
                 dx,
                 dy,
-                self.config.dhm.wavelength,
+                self.config.dhm.wavelength_m,
                 z,
                 n_medium=n_medium,
                 band_limit=p.band_limit,
@@ -730,7 +730,7 @@ class OffAxisPipeline:
             if padding:
                 field_z = crop_centered(field_z, E.shape)
                 field_z = field_z + background * plane_wave_factor(
-                    z, self.config.dhm.wavelength, n_medium
+                    z, self.config.dhm.wavelength_m, n_medium
                 )
             yield z, field_z
 
@@ -752,13 +752,13 @@ class OffAxisPipeline:
         Parameters
         ----------
         z_list : sequence of float, optional
-            Distances in metres; default ``propagation.z``.
+            Distances in metres; default ``propagation.z_m``.
         propagation_index : float, optional
             Refractive index of the medium that belongs to these distances
             (G4: a z always comes with its index); default
             ``propagation.n_medium``. Stored in ``meta["propagation_index"]``.
         """
-        z_list = self.config.propagation.z if z_list is None else tuple(z_list)
+        z_list = self.config.propagation.z_m if z_list is None else tuple(z_list)
         if not z_list:
             z_list = (0.0,)
         n_medium = self._propagation_index(propagation_index)
@@ -779,7 +779,7 @@ class OffAxisPipeline:
         hologram plane if none is configured); ``propagation_index`` as in
         :meth:`results`."""
         if z is None:
-            configured = self.config.propagation.z
+            configured = self.config.propagation.z_m
             if len(configured) > 1:
                 raise ValueError("Several z configured; use results().")
             z = configured[0] if configured else 0.0
@@ -855,6 +855,6 @@ class OffAxisPipeline:
                 self.n,
             )
         )
-        for z in self.config.propagation.z:
+        for z in self.config.propagation.z_m:
             if float(z) != 0.0:
                 self._transfer(shape, z)

@@ -182,7 +182,7 @@ def test_result_uses_the_propagation_index_of_the_request():
         E.shape,
         dx,
         dy,
-        pipe.config.dhm.wavelength,
+        pipe.config.dhm.wavelength_m,
         -2e-6,
         n_medium=1.5,
         band_limit=True,
@@ -206,7 +206,7 @@ def test_pipeline_sweep_equals_pure_sweep_and_does_not_grow_the_cache():
         pipe.compensated_field(),
         z,
         pixel_um=(dy * 1e6, dx * 1e6),
-        wavelength_um=pipe.config.dhm.wavelength * 1e6,
+        wavelength_um=pipe.config.dhm.wavelength_m * 1e6,
         propagation_index=1.2,
     )
     np.testing.assert_allclose(sweep.sharpness, pure.sharpness, rtol=1e-10)

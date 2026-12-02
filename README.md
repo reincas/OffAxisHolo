@@ -97,7 +97,7 @@ cal = calibrate_order(background_frames[:5], dc_radius=304)   # once, offline
 config = RealtimeConfig(
     dhm=DHMConfig.from_preset("Zeiss 63x"),
     demod=DemodConfig(size=1024, order=cal.order, crop=512, radius=cal.radius),
-    propagation=PropagationConfig(z=(-2.6e-6,)),
+    propagation=PropagationConfig(z_m=(-2.6e-6,)),  # distances in metres
     precision="single",
     backend="cupy",                 # or "numpy"
 )

@@ -55,7 +55,7 @@ def _run(config, background, objects, xp=None):
 @pytest.mark.parametrize("padding", [False, True])
 def test_parity_with_offline_processor(dhm, padding):
     ref = _offline(dhm, padding)
-    config = make_config(propagation={"z": (1.1e-7,), "padding": padding}, **PARITY)
+    config = make_config(propagation={"z_m": (1.1e-7,), "padding": padding}, **PARITY)
     pipe = _run(config, [dhm.frame(obj=False)], [dhm.frame(obj=True)])
 
     np.testing.assert_array_equal(
@@ -88,10 +88,10 @@ def test_crop_samples_parity_field_exactly(dhm):
 
 def test_single_precision_close_to_double(dhm):
     background, obj = [dhm.frame(obj=False)], [dhm.frame(obj=True)]
-    config = make_config(propagation={"z": (-2e-6,)}, **PARITY)
+    config = make_config(propagation={"z_m": (-2e-6,)}, **PARITY)
     ref = _run(config, background, obj).result()
     single = _run(
-        make_config(precision="single", propagation={"z": (-2e-6,)}, **PARITY),
+        make_config(precision="single", propagation={"z_m": (-2e-6,)}, **PARITY),
         background,
         obj,
     ).result()
@@ -105,7 +105,7 @@ def test_mean_before_propagation_equals_propagation_before_mean(dhm):
     background = [dhm.frame(obj=False)]
     frames = list(dhm.frames(4, noise=0.2))
     config = make_config(
-        propagation={"z": (-1.5e-6,), "padding": True},
+        propagation={"z_m": (-1.5e-6,), "padding": True},
         compensation={"piston": False},
     )
     averaged = _run(config, background, frames).result().field
@@ -114,7 +114,7 @@ def test_mean_before_propagation_equals_propagation_before_mean(dhm):
 
 
 def test_results_share_fft_and_match_single_results(dhm):
-    config = make_config(propagation={"z": (0.0, -1e-6, 2e-6)})
+    config = make_config(propagation={"z_m": (0.0, -1e-6, 2e-6)})
     pipe = _run(config, [dhm.frame(obj=False)], [dhm.frame()])
     many = pipe.results()
     for res in many:
@@ -267,7 +267,9 @@ def test_gpu_hot_path_without_synchronisation_and_allocation(dhm):
 def test_gpu_parity_single_and_double(dhm):
     background, obj = [dhm.frame(obj=False)], [dhm.frame()]
     for precision, tol in (("double", 1e-9), ("single", 1e-3)):
-        config = make_config(precision=precision, propagation={"z": (-2e-6,)}, **PARITY)
+        config = make_config(
+            precision=precision, propagation={"z_m": (-2e-6,)}, **PARITY
+        )
         ref = _run(config, background, obj).result()
         gpu = _run(config, background, obj, xp=backend.namespace("cupy")).result()
         d = np.angle(gpu.to_numpy(("field",))["field"] * np.conj(ref.field))
@@ -311,7 +313,7 @@ def test_raw_camera_dtypes_and_reset(dhm):
 
 def test_warmup_fills_transfer_cache():
     pipe = OffAxisPipeline(
-        make_config(propagation={"z": (-1e-6, 2e-6), "padding": True})
+        make_config(propagation={"z_m": (-1e-6, 2e-6), "padding": True})
     )
     pipe.warmup()
     assert len(pipe._transfer_cache) == 2
@@ -366,13 +368,13 @@ def test_matches_reference_skeleton():
         precision="single",
         demod={"crop": m, "mask": "tukey", "sideband_alpha": 0.5, "edge_alpha": 0.1},
         compensation={"eps_rel": 1e-3, "piston": True},
-        propagation={"z": (0.0, 120e-6)},
+        propagation={"z_m": (0.0, 120e-6)},
     )
     config = type(config)(
         **{
             **config.__dict__,
             "dhm": type(config.dhm)(
-                wavelength=0.532e-6, pixel_pitch=(0.5e-6, 0.5e-6), dc_radius=10
+                wavelength_m=0.532e-6, pixel_pitch_m=(0.5e-6, 0.5e-6), dc_radius=10
             ),
         }
     )

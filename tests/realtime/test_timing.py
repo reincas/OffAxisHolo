@@ -37,7 +37,7 @@ def _fake_cupy():
 def _measure(dhm, profile=False, piston=True, n_obj=5, xp=None):
     config = make_config(
         demod={"crop": 64, "radius": 20},
-        propagation={"z": (-2.6e-6,)},
+        propagation={"z_m": (-2.6e-6,)},
         compensation={"piston": piston},
     )
     pipe = OffAxisPipeline(config, xp=xp, profile=profile)

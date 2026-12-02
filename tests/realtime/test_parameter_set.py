@@ -76,14 +76,14 @@ def test_mapping_to_realtime_config():
     value["objective"]["pixel_um"] = [0.09, 0.08]  # [y, x]
     value["reconstruction"]["order_calibration"] = {"peak_px": [-200, -150]}
     config = to_realtime_config(value, averaging=AveragingConfig(n_obj=8))
-    assert config.dhm.wavelength == pytest.approx(0.674994e-6)
-    assert config.dhm.pixel_pitch == pytest.approx((0.08e-6, 0.09e-6))  # (dx, dy)
+    assert config.dhm.wavelength_m == pytest.approx(0.674994e-6)
+    assert config.dhm.pixel_pitch_m == pytest.approx((0.08e-6, 0.09e-6))  # (dx, dy)
     assert math.isnan(config.dhm.dc_radius)
     assert config.demod.size == 1024 and config.demod.crop == 512
     assert config.demod.order == (-150, -200)  # (fx, fy)
     assert config.demod.radius == 128 and config.demod.mask == "circle"
     assert config.compensation.eps_rel == 1e-3
-    assert config.propagation.z == pytest.approx((-2.6e-6,))
+    assert config.propagation.z_m == pytest.approx((-2.6e-6,))
     assert config.propagation.n_medium == 1.0
     assert config.precision == "double" and config.averaging.n_obj == 8
 

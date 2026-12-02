@@ -27,6 +27,7 @@ import numpy as np
 
 from .. import backend
 from ..reconstruction.numericalPropagation import transfer_function
+from ..ui_meta import ui_field
 
 METRICS = ("amplitude_cv",)
 
@@ -170,6 +171,10 @@ class FocusSweep:
         }
 
 
+#: Allowed values of ``AutofocusConfig.roi``.
+AUTOFOCUS_ROIS = ("structure", "whole_field")
+
+
 @dataclass
 class AutofocusConfig:
     """Per-capture autofocus estimate, reported in ``quality`` only (K10).
@@ -186,9 +191,30 @@ class AutofocusConfig:
         ``"whole_field"`` always the whole field.
     """
 
-    z_um: tuple[float, ...]
-    propagation_index: float | None = None
-    roi: str = "structure"
+    z_um: tuple[float, ...] = ui_field(
+        label="Sweep distances",
+        unit="µm",
+        decimals=3,
+        section="Autofocus",
+        help="At least three distances.",
+    )
+    propagation_index: float | None = ui_field(
+        None,
+        label="Sweep index",
+        min=1.0,
+        step=0.001,
+        decimals=4,
+        section="Autofocus",
+        help="Empty = the index of the result.",
+    )
+    roi: str = ui_field(
+        "structure",
+        label="Region",
+        choices=AUTOFOCUS_ROIS,
+        section="Autofocus",
+        help="'structure': pixels outside the reference region when an a-priori "
+        "mask is set, else the whole field; 'whole_field': always the whole field.",
+    )
 
     def validate(self) -> AutofocusConfig:
         """Check the parameters; raises ValueError."""
@@ -197,7 +223,7 @@ class AutofocusConfig:
             raise ValueError("Autofocus needs at least three finite distances.")
         if len(set(z)) != len(z):
             raise ValueError("Duplicate autofocus distances.")
-        if self.roi not in ("structure", "whole_field"):
+        if self.roi not in AUTOFOCUS_ROIS:
             raise ValueError("Autofocus roi must be 'structure' or 'whole_field'.")
         self.z_um = z
         return self

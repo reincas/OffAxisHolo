@@ -83,7 +83,7 @@ def main():
     dhm = DHMConfig.from_preset(args.preset)
     z = sweep_range(args.start, args.stop, args.step)
     print(
-        f"preset {args.preset}, pitch {dhm.pixel_pitch[0] * 1e6:.4f} um, "
+        f"preset {args.preset}, pitch {dhm.pixel_pitch_m[0] * 1e6:.4f} um, "
         f"sweep {args.start} .. {args.stop} um step {args.step}, roi {args.roi}"
     )
     print(f"{'capture':24s}" + "".join(f"   z(n={n:g})" for n in args.index))

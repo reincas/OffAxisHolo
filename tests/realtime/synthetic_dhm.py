@@ -68,7 +68,9 @@ def make_config(order=(-32, -32), size=128, precision="double", **overrides):
     ('demod', 'compensation', 'averaging', 'propagation') to a dict of fields.
     """
     config = RealtimeConfig(
-        dhm=DHMConfig(wavelength=WAVELENGTH, pixel_pitch=(PITCH, PITCH), dc_radius=10),
+        dhm=DHMConfig(
+            wavelength_m=WAVELENGTH, pixel_pitch_m=(PITCH, PITCH), dc_radius=10
+        ),
         demod=DemodConfig(size=size, order=order),
         averaging=AveragingConfig(),
         compensation=CompensationConfig(),

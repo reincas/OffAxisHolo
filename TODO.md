@@ -305,16 +305,6 @@ wish list in its `todo.txt`).
     standard deviation, drift and position; tests with synthetic fields of known drift; template: the colleague's
     `point_stability` (`60_Physik_Vergleich.md` P4).
 
-- [ ] K26: UI metadata and units in the configuration classes (GUI-E4) [phase: 6]
-  - Priority: medium
-  - Size: M
-  - Depends on: K9
-  - Done when: `RealtimeConfig`, `PropagationConfig` and the parameter-set classes carry `field(metadata=…)` with
-    the keys of GUI-E4 (`label`, `unit`, `min`, `max`, `step`, `decimals`, `help`, `section`, `advanced`,
-    `choices`); field names carry their unit (`PropagationConfig.z`, today in metres, gets a unit in its name with a
-    deprecation path; BREAKING CHANGE noted where it applies); constants a GUI should expose become fields with the
-    old value as default; a test checks the unit suffixes; golden test unchanged.
-
 - [ ] K27: Progress and cancel callbacks in long offline calls [phase: 6]
   - Priority: low
   - Size: S
@@ -322,6 +312,15 @@ wish list in its `todo.txt`).
   - Done when: batch reconstruction, propagation stacks and replay accept an optional `progress` callback and a
     cancel token; the interactive file-dialog branch of `pipeline/reconstruction_pipeline.py` (lazy `tkinter`) gets an
     injectable callback, so a GUI never opens a Tk dialog; default behaviour unchanged.
+
+- [ ] K28: Remove the deprecated field names `z`, `wavelength`, `pixel_pitch` (found during K26) [phase: 6]
+  - Priority: low
+  - Size: S
+  - Depends on: K26; DHMConnect and MIRA switched to the new names
+  - Done when: DHMConnect `tests/test_worker.py` and MIRA `tests/test_experiment_file.py` (both build
+    `DHMConfig(wavelength=…, pixel_pitch=…)`) use `wavelength_m` / `pixel_pitch_m` (a todo in each repository);
+    after a release with the warning, the maintainer decides whether `renamed_fields` and the old JSON keys are
+    removed (BREAKING CHANGE) or kept for reading old files.
 
 - [ ] L11: Demodulation calibration editor [phase: 6]
   - Priority: medium
@@ -584,6 +583,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Done
 
+- [x] K26: UI metadata and units in the configuration classes (GUI-E4) — 2026-12-02 — `offaxisholo.ui_meta` (`ui_field`, `field_ui`, keys of nanofactorysystem T186) on every field of `DHMConfig`, `DemodConfig`, `CompensationConfig`, `AveragingConfig`, `PropagationConfig`, `MetricsConfig`, `RealtimeConfig`, `AutofocusConfig`, `SelectionPolicy` (parameter sets are plain dicts of the vendored contract, K9, so there is no class to annotate); `z` → `z_m`, `wavelength` → `wavelength_m`, `pixel_pitch` → `pixel_pitch_m` with a deprecation path (keyword, `replace`, attribute, JSON key; BREAKING CHANGE: new JSON keys change every `config_hash`); no hidden constant needed promoting; `tests/realtime/test_ui_meta.py` checks the unit suffixes; golden unchanged — commits: `0c3161f`, `c10c2fb`.
 - [x] K23: Intermediate stages for the GUI (`demod_preview`) — 2026-12-02 — `offaxisholo.realtime.demod_preview` returns a `DemodPreview` (windowed hologram, centred log spectrum, sideband filter, cropped sideband, field raw / after piston / compensated / propagated, phase, intensity) taken from `OffAxisPipeline` itself; phase equals the kernel path within 1e-9 rad (the float32 `ReconstructionResult` of `reconstruct_frames` within its rounding, 1e-5 rad), golden unchanged, CPU without Qt — commits: `8307147`.
 - [x] K12: Replay reader for experiment files and the raw archive — 2026-11-26 — `offaxisholo.io.experiment` reads nanofactorysystem `experiment.h5` (schema 1.3, `EXPERIMENT_STORAGE.md` §15 there: captures, service attributes, frame records, `ProductSet` / `LayerProduct`) and DHMConnect raw archive files (`docs/RAW_ARCHIVE.md`, DL-B7) with `h5py` only and locking off; `capture_frames` takes frames from the file or the archive (`raw_root`, SHA-256 check); `tools/replay_experiment.py` reconstructs every DHM capture; tests with the vendored nanofactorysystem example and a synthetic file — commits: `3086217`.
 - [x] K17: Frame gating for the sliding and EMA modes — 2026-11-19 — `AveragingConfig.gate` (metric → (lower, upper)) is evaluated per frame on the device into a 0/1 weight; sliding averages sum(wU)/sum(w) over the window, EMA steps only on accepted frames (equals the plain EMA of the accepted frames); gated frames get `used = False` and a `"gated: …"` reason, `quality.n_frames_gated`; hot-path check and CuPy test exist — commits: `71e26ab`.

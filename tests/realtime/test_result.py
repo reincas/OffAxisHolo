@@ -23,7 +23,7 @@ Z = -2.6e-6
 def _pipeline(dhm, crop=64, z=(Z,), xp=None):
     config = make_config(
         demod={"crop": crop, "radius": 20},
-        propagation={"z": z},
+        propagation={"z_m": z},
         compensation={"piston": True},
     )
     pipe = OffAxisPipeline(config, xp=xp)
