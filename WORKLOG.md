@@ -537,3 +537,14 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** `python -m pytest` (Python 3.14 venv, NumPy backend): 279 passed, 14 skipped; ruff and black clean on the new files.
 - **Commits:** `337ccad` test(contracts): vendor the ParameterSet contract from DHMConnect [K9], `67dfd12` feat(config): load, save and map parameter sets to RealtimeConfig [K9], plus this docs(todo) commit.
 - **Follow-ups:** remaining K9 items (see TODO.md); DHMConnect DL-B4a can use `to_realtime_config` as default `config_factory` (needs a stored order calibration or the order from the first capture).
+### 2026-12-02 20:12 CET — [K23] Intermediate stages for the GUI (`demod_preview`)
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/realtime/preview.py` (new): `DemodPreview`, `demod_preview` (stages from `_demodulate_parts`, `_piston`, `push`, `compensated_field`, `result`).
+  - `src/offaxisholo/realtime/__init__.py`: lazy export of both.
+  - `tests/realtime/test_preview.py` (new): 5 tests (parity 1e-9 rad with the kernel path, float32 rounding against `reconstruct_frames`, stage consistency, Tukey window without piston, stored background model, no Qt / matplotlib import).
+  - `CLAUDE.md`: `preview.py` in the realtime section.
+  - `TODO.md`: K23 to Done. `WORKLOG.md`: this entry.
+- **Tests:** `python -m pytest` (Python 3.14 venv, NumPy backend): 284 passed, 14 skipped (GPU); `test_offline_golden.py` unchanged and passing; ruff and black clean.
+- **Commits:** `8307147` feat(realtime): add demod_preview with the stages of one hologram [K23], plus the docs commit and this docs(todo) commit on `feat/k23-demod-preview`.
+- **Follow-ups:** "equals `reconstruct_frames` within 1e-9 rad" holds for the double kernel path; the product result stores float32 phase, so against it only its rounding holds (noted in the Done entry). Merged into `Holo_HR` locally on the maintainer's session instruction (merge before the next branch).
