@@ -508,3 +508,12 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** none (todo files only, no code changed).
 - **Commits:** this docs(todo) commit on branch `docs/gui-review-todos` (not merged, not pushed).
 - **Follow-ups:** L0 now names the colleague's templates; the coordinate convention comes from nanofactorysystem T183.
+
+### 2026-12-02 13:56 CET — [L10, L14] Maintainer answers of 2026-12-02
+- **Status:** done
+- **Changes:**
+  - `TODO.md`: L14 records that a GUI started on its own computes on its own PC (remote only when embedded on the Work-PC or chosen); L10 records the proposal of a separate repository `nfqt` with base branch `main` (waiting for the maintainer).
+  - `WORKLOG.md`: this entry.
+- **Tests:** none (todo files only).
+- **Commits:** this docs(todo) commit on branch `docs/gui-review-todos`.
+- **Follow-ups:** the maintainer creates the `nfqt` remote.

@@ -307,6 +307,9 @@ wish list in its `todo.txt`).
       to `.corrupt`), `export.export_bundle` (new output folder, metadata with `method` and `limitations`);
     - tests with `pytest-qt` offscreen; the package imports none of the four repositories;
     - `_system/` and the master plan (nanofactorysystem T200) list it.
+  - Proposal (2026-12-02, waiting for the maintainer): a new, separate GitHub repository `nfqt` next to the four
+    others (not inside nanofactorysystem: OffAxisHolo and MIRA must not depend on it), base branch `main`; the
+    maintainer creates the empty remote, the skeleton is built locally when L10 starts.
 
 - [ ] K23: Intermediate stages for the GUI (`demod_preview`) [phase: 6]
   - Priority: medium
@@ -392,6 +395,9 @@ wish list in its `todo.txt`).
     source for z re-propagation, demodulation preview, unwrapping, stability map and probe series; the remote adapter
     forwards them to the DHM service (DL-A12) with the newest-request-wins rule; the setting `compute = "remote_only"`
     makes every local reconstruction call raise; tested against `dhmconnect.testing`.
+  - Decided 2026-12-02 (maintainer): started on its own, the GUI computes on the PC that starts it (local is the
+    default on every PC); remote computation is used when the GUI is embedded in the system GUI on the Work-PC or
+    when the user chooses it. Observers may request remote previews (DHMConnect DL-A12).
 
 - [ ] L15: Optional EXE of the offline viewer (GUI-E8) [phase: 6]
   - Priority: low
