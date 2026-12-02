@@ -526,3 +526,14 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** none (todo files only).
 - **Commits:** this docs(todo) commit on branch `docs/gui-review-todos`.
 - **Follow-ups:** none.
+
+### 2026-12-02 16:23 CET — [K9] Parameter sets: file IO, hash and RealtimeConfig mapping
+- **Status:** partial
+- **Changes:**
+  - `src/offaxisholo/config/parameter_set.py` (new): `load_parameter_set`, `save_parameter_set`, `parameter_set_hash`, `to_realtime_config`, `order_calibration_entry`, `order_from_parameter_set`.
+  - `tests/realtime/test_parameter_set.py` (new): 7 tests.
+  - `tests/contracts/ParameterSet.example.json`, `ParameterSet.schema.json` (new), `MANIFEST.json`: vendored from DHMConnect `61219fc`.
+  - `TODO.md`: K9 to In Progress with done / remaining parts. `WORKLOG.md`: this entry.
+- **Tests:** `python -m pytest` (Python 3.14 venv, NumPy backend): 279 passed, 14 skipped; ruff and black clean on the new files.
+- **Commits:** `337ccad` test(contracts): vendor the ParameterSet contract from DHMConnect [K9], `67dfd12` feat(config): load, save and map parameter sets to RealtimeConfig [K9], plus this docs(todo) commit.
+- **Follow-ups:** remaining K9 items (see TODO.md); DHMConnect DL-B4a can use `to_realtime_config` as default `config_factory` (needs a stored order calibration or the order from the first capture).

@@ -129,29 +129,6 @@ All decisions O1–O11 and the global decisions that block todos here were taken
 
 ### Phase 4 — Physics parameters and parameter sets
 
-- [ ] K9: Parameter sets and saveable configurations (O11) [phase: 4]
-  - Priority: high
-  - Size: L
-  - Depends on: DHMConnect DL-A3 (schema home); nanofactorysystem T108 (material JSON export)
-  - Done when:
-    - a `ParameterSet` schema with named, saveable and loadable JSON configurations exists for camera
-      (pixel pitch, ROI, bit depth, exposure as metadata), objective (magnification, NA, pixel pitch in
-      the object plane — never from Koala) and reconstruction (default z with its `propagation_index`,
-      `OrderCalibration` = stored position of the first order so that `locate_order` does not run for
-      every capture, recalibration on request, freely definable mask shape and size, crop size, `eps`,
-      unwrapping method, `optical_margin_um`), plus `phase_sign`, wavelength 0.674994 µm, `n_surround`;
-      name, id and hash go into every result;
-    - the modes "print" / "developed" are removed from the offline API (BREAKING CHANGE); the golden
-      reference test passes with a parameter set that holds the old values;
-    - material presets are generated from the registry JSON export of nanofactorysystem (G7); no silent
-      default for any index (missing → error or warning naming the source);
-    - the preset JSON inconsistencies (duplicate keys `xPixelSizeUm` / `pixelPitch`, `wavelengthUm` /
-      `wavelength`, name `"Zeiss 63X"` against key `"Zeiss 63x"`) are cleaned without breaking the
-      offline loader;
-    - values that are not measured yet (63x pixel size, z) are marked `unverified`.
-  - `ParameterSet` draft 0.1 and `parameter_set_hash` exist in DHMConnect `fc85f5c` (DL-A3); K9 finalises
-    the schema there and must reproduce the hash of the vendored example.
-
 - [ ] K22: Default z per objective from the focus study (follow-up of K10) [phase: 4]
   - Priority: medium
   - Size: S
@@ -553,6 +530,31 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## In Progress
 <!-- Claude Code moves a todo here when starting work. -->
+
+- [~] K9: Parameter sets and saveable configurations (O11) [phase: 4]
+  - Priority: high
+  - Size: L
+  - Depends on: DHMConnect DL-A3 (schema home); nanofactorysystem T108 (material JSON export)
+  - Done when:
+    - a `ParameterSet` schema with named, saveable and loadable JSON configurations exists for camera
+      (pixel pitch, ROI, bit depth, exposure as metadata), objective (magnification, NA, pixel pitch in
+      the object plane — never from Koala) and reconstruction (default z with its `propagation_index`,
+      `OrderCalibration` = stored position of the first order so that `locate_order` does not run for
+      every capture, recalibration on request, freely definable mask shape and size, crop size, `eps`,
+      unwrapping method, `optical_margin_um`), plus `phase_sign`, wavelength 0.674994 µm, `n_surround`;
+      name, id and hash go into every result;
+    - the modes "print" / "developed" are removed from the offline API (BREAKING CHANGE); the golden
+      reference test passes with a parameter set that holds the old values;
+    - material presets are generated from the registry JSON export of nanofactorysystem (G7); no silent
+      default for any index (missing → error or warning naming the source);
+    - the preset JSON inconsistencies (duplicate keys `xPixelSizeUm` / `pixelPitch`, `wavelengthUm` /
+      `wavelength`, name `"Zeiss 63X"` against key `"Zeiss 63x"`) are cleaned without breaking the
+      offline loader;
+    - values that are not measured yet (63x pixel size, z) are marked `unverified`.
+  - `ParameterSet` draft 0.1 and `parameter_set_hash` exist in DHMConnect `fc85f5c` (DL-A3); K9 finalises
+    the schema there and must reproduce the hash of the vendored example.
+  - Done (2026-12-02, `337ccad`, `67dfd12`): `offaxisholo.config.parameter_set`: load / save with a fresh `config_hash` (reproduces the vendored example and `dhmconnect.schemas.parameter_set_hash`), hash check on load, `to_realtime_config` (wavelength, object-plane pixel size, ROI, crop, circle mask, `eps_rel`, z with `propagation_index`, precision; stored order calibration `peak_px` [y, x] ↔ `(fx, fy)`), `order_calibration_entry`; ParameterSet 0.1 vendored in `tests/contracts/`.
+  - Remaining: remove the modes "print" / "developed" from the offline API (BREAKING) with the golden test on a parameter set; preset JSON cleanup; material presets from the nanofactorysystem registry export (G7); `unverified` markers; mask shapes `ellipse` / `rectangle` in the realtime kernel; `dc_radius` is not in the contract (only needed to locate the order) — add it in DHMConnect if the service calibrates the order from a set; carry the set's `config_hash` into `ReconstructionResult` (today it holds the RealtimeConfig hash).
 
 - [~] K10: z handling and focus sweep (G4) [phase: 4]
   - Priority: high
