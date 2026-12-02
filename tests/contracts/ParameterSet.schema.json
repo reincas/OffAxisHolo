@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.dhmconnect.invalid/ParameterSet.schema.json",
+  "title": "ParameterSet",
+  "description": "Named, saveable reconstruction configuration (O11). Draft owned together with OffAxisHolo K9; config_hash = SHA-256 of the canonical JSON of camera, objective, reconstruction, phase_sign, wavelength_um, n_surround, optical_margin_um and min_reference_fraction (dhmconnect.schemas.parameter_set_hash).",
+  "x-schema-version": "0.1",
+  "type": "object",
+  "properties": {
+    "message_type": {
+      "const": "ParameterSet"
+    },
+    "schema_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+$",
+      "description": "Version of this contract (major.minor). This file defines 0.1."
+    },
+    "parameter_set_id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "created_utc": {
+      "$ref": "common.schema.json#/$defs/utc_time"
+    },
+    "config_hash": {
+      "$ref": "common.schema.json#/$defs/hash"
+    },
+    "camera": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "sensor_pixel_um": {
+          "$ref": "common.schema.json#/$defs/yx_um",
+          "description": "Sensor pixel pitch [y, x] in um."
+        },
+        "roi_offset_px": {
+          "$ref": "common.schema.json#/$defs/yx_px"
+        },
+        "roi_shape_px": {
+          "$ref": "common.schema.json#/$defs/yx_px"
+        },
+        "bit_depth": {
+          "enum": [
+            8,
+            10,
+            12,
+            16
+          ]
+        },
+        "exposure_us": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Metadata only; the camera setting is applied by configure."
+        }
+      },
+      "required": [
+        "name",
+        "sensor_pixel_um",
+        "roi_offset_px",
+        "roi_shape_px",
+        "bit_depth"
+      ]
+    },
+    "objective": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "magnification": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "na": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "pixel_um": {
+          "$ref": "common.schema.json#/$defs/yx_um",
+          "description": "Pixel size [y, x] in the object plane. Never taken from Koala (B17)."
+        }
+      },
+      "required": [
+        "name",
+        "magnification",
+        "na",
+        "pixel_um"
+      ]
+    },
+    "reconstruction": {
+      "type": "object",
+      "properties": {
+        "z_um": {
+          "type": "number",
+          "description": "Default propagation distance; stored together with propagation_index."
+        },
+        "propagation_index": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Refractive index of the propagation medium for z_um (G4)."
+        },
+        "order_calibration": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "peak_px": {
+                  "$ref": "common.schema.json#/$defs/yx_px"
+                },
+                "calibrated_utc": {
+                  "$ref": "common.schema.json#/$defs/utc_time"
+                }
+              },
+              "required": [
+                "peak_px"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Stored position of the first order (OrderCalibration); null = locate on the next capture."
+        },
+        "mask": {
+          "type": "object",
+          "properties": {
+            "shape": {
+              "enum": [
+                "circle",
+                "ellipse",
+                "rectangle"
+              ]
+            },
+            "size_px": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "$ref": "common.schema.json#/$defs/yx_um"
+                }
+              ],
+              "description": "Radius (circle) or [y, x] half axes / half sizes."
+            }
+          },
+          "required": [
+            "shape",
+            "size_px"
+          ]
+        },
+        "crop_px": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Side length of the sideband crop."
+        },
+        "eps_rel": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Regularisation of the background compensation."
+        },
+        "precision": {
+          "enum": [
+            "single",
+            "double"
+          ]
+        },
+        "unwrap": {
+          "$ref": "common.schema.json#/$defs/unwrap_method"
+        }
+      },
+      "required": [
+        "z_um",
+        "propagation_index",
+        "order_calibration",
+        "mask",
+        "crop_px",
+        "eps_rel",
+        "unwrap"
+      ]
+    },
+    "phase_sign": {
+      "enum": [
+        1,
+        -1
+      ],
+      "description": "+1 or -1; more optical path -> positive phase (G4)."
+    },
+    "wavelength_um": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "DHM laser wavelength (0.674994 um)."
+    },
+    "n_surround": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Index of the medium around the structure; overridden per capture by CaptureContext."
+    },
+    "optical_margin_um": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Optical margin added to occupied_um when the reference mask is rasterised (D11)."
+    },
+    "min_reference_fraction": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Warning below this reference fraction (D13)."
+    }
+  },
+  "required": [
+    "message_type",
+    "schema_version",
+    "parameter_set_id",
+    "name",
+    "config_hash",
+    "camera",
+    "objective",
+    "reconstruction",
+    "phase_sign",
+    "wavelength_um",
+    "n_surround",
+    "optical_margin_um",
+    "min_reference_fraction"
+  ]
+}
