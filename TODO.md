@@ -32,8 +32,8 @@ a GUI covers offline analysis, the experiment browser and live operation.
 | 3 | Validation on the DHM-PC (hardware) | K14 | access to the DHM-PC |
 | 4 | Physics parameters and parameter sets | K9, K10, K11, K20 | – (O1, O2, O5, O11, G4, G7 decided 2026-11-18) |
 | 5 | Optimisation after profiling | C13 | K14 numbers exist |
-| 6 | GUI (observer only, O8 / O9) | L0, L1, L2, L3, L4, L5, L7, L8, L9 | L0 approved by the maintainer; L5 needs DHMConnect DL-C1, DL-B10 |
-| B | Package backlog (offline library) | P1–P17 | – |
+| 6 | GUI (observer only, O8 / O9; GUI-E1–E11) | L0, L10, L1, L2, L3, L4, L5, L7, L8, L9, L11–L15; core support K23–K27 | L0 approved by the maintainer; L5 needs DHMConnect DL-C1, DL-B10; L14 needs DL-A12, DL-C4 |
+| B | Package backlog (offline library) | P1–P17, P19, P20 | – |
 
 Phase 6 can start in parallel to phases 2–5 once K6 exists. Target: Release V1.0 as defined by the
 decision session of 2026-11-17/18 (master plan v0.4). Since G5-new this package runs inside the DHM
@@ -87,6 +87,7 @@ All decisions O1–O11 and the global decisions that block todos here were taken
 | G7 | 2026-11-18 | Material registry in nanofactorysystem = master; its versioned JSON export is the source of the material presets here (K9); no silent defaults (a missing index raises or warns with the source). One DHM wavelength 0.674994 µm. |
 | G10 | 2026-11-18 | SA1 a-priori mask (default) from `occupied_um` + `pose_tolerance_um` (context) + `optical_margin_um` (parameter set), rasterised by a helper here (K19); SA3 no second pass; SA4 `reference_source` ladder; SA5 this package only aligns the frames of one measurement. |
 | DL-A3 b | 2026-11-18 | `intensity` → `intensity_rel` = I_object / I_background (dimensionless, 1.0 = empty substrate), because compensation divides the fields (K16). |
+| GUI-E1–E11 | 2026-12-02 | GUI decisions after the review of the colleague's GUI software (`Code/Output_Software/40_Offene_Entscheidungen.md`): shared Qt blocks in an own repository `nfqt` (E1 → L10); the nanofactorysystem system GUI may embed this GUI's views, but nothing is computed on the Work-PC: display operations that need computation go to the DHM service (E2 → L14, extends O8); UI metadata via `dataclasses.field(metadata=…)` (E4 → K26); subpixel carrier only as a study (E7 → P20); uv by default, EXE only for the offline viewer (E8 → L15); English UI with `tr()` (E9); the colleague allowed reuse of his code as template for version 0, never a 1:1 copy (E10); one system-wide coordinate convention, provisional since 2026-12-02 (E11 → nanofactorysystem T183). |
 
 ## Open
 
@@ -203,6 +204,13 @@ wish list in its `todo.txt`).
       and DHM-PC), what is taken over from the legacy PyQt5 GUI and what is dropped, and an evaluation of
       napari for the offline analysis part;
     - the maintainer has approved it (`Status: approved <date>`); L1–L8 start only afterwards.
+  - Note (2026-12-02, review of the colleague's software, `Code/Output_Software/` files 21, 40, 50, 60, 70, 80): the
+    design takes the GUI decisions GUI-E1–E11 into account (table "Decided"). The colleague allowed reuse of his
+    code: Albameasure `fourier_panel` (2 × 2 camera / log spectrum / crop / reconstruction, drag the sideband,
+    feather), `FourierAverage`, `point_stability_panel`, `fourier_video` and the ConfocalStudio profile / PSD views
+    are the templates for version 0 (mapping in `80_Optimum_und_V0_Plan.md` §2.2), adapted by the rules of
+    `70_Programmierung_Design.md` §3 and never copied 1:1; his computation is not taken over where this package is
+    better (`60_Physik_Vergleich.md` P1–P3). Version 0 order: L10 → L1 → L2 → L11 → L3 → L13 → L12.
 
 - [ ] L1: Application skeleton [phase: 6]
   - Priority: medium
@@ -211,6 +219,8 @@ wish list in its `todo.txt`).
   - Done when:
     - a main window with dock layout, persistent settings, log pane, worker infrastructure and operator
       name starts; an import hygiene test shows that the core never imports the GUI.
+  - Note (2026-12-02): also depends on L10; the window, worker, log dock and session come from `nfqt`; all UI text
+    goes through `tr()` (GUI-E9).
 
 - [ ] L2: Image views [phase: 6]
   - Priority: medium
@@ -230,6 +240,9 @@ wish list in its `todo.txt`).
       configuration classes covers parameter set, order calibration, crop, mask, regularisation, a z
       slider that re-propagates from the cached compensated field, and the unwrapping method;
     - images and arrays are exported with a JSON metadata file that contains the configuration hash.
+  - Note (2026-12-02, colleague practice C1): the export metadata also states `method` and `limitations` (e.g. the
+    unwrapping method and where it is unreliable); the z slider computes locally only for a local source, with a
+    remote source it goes through L14.
 
 - [ ] L4: Experiment browser [phase: 6]
   - Priority: medium
@@ -258,6 +271,8 @@ wish list in its `todo.txt`).
       commands); adapters: file / replay (raw archive, `experiment.h5`), `dhmconnect` live client as an
       optional extra (`[live]`), and a documented pattern for other devices of the same architecture;
     - a test drives the views with a synthetic source, without Qt event loop where possible.
+  - Note (2026-12-02): a video file is one more file adapter (template: the colleague's `fourier_video`); L14 adds an
+    optional compute capability to the interface.
 
 - [ ] L7: GUI tests [phase: 6]
   - Priority: medium
@@ -272,6 +287,118 @@ wish list in its `todo.txt`).
   - Size: S
   - Depends on: L3
   - Done when: a short guide with screenshots exists in `docs/gui/`.
+
+- [ ] L10: Create the shared Qt package `nfqt` (GUI-E1) [phase: 6]
+  - Priority: medium
+  - Size: L
+  - Depends on: L0
+  - Background (2026-12-02): decision GUI-E1: the domain-free Qt building blocks of the three GUIs (this one,
+    `mira.gui`, `nanofactorysystem.gui`) live in an own small repository (working name `nfqt`). Rules: no domain
+    logic; dependencies only PySide6, pyqtgraph and NumPy; created when the first GUI starts (this one); a block goes
+    in only when at least two GUIs need it. Blueprint: `Code/Output_Software/50_Blaupause_Bausteine.md`; templates of
+    the colleague: `80_Optimum_und_V0_Plan.md` §2.1.
+  - Done when:
+    - the repository exists with `pyproject.toml` (uv), `CLAUDE.md`, `TODO.md`, `WORKLOG.md`, tests and the
+      conventions of the four repositories; the maintainer has named the base branch;
+    - first blocks: `jobs.Job` (signals progress / succeeded / failed / cancelled, traceback logged), `jobs.LatestOnly`
+      (the newest request wins), `live.FramePump` (latest frame only, stale rule), `image.ImageView` (pyqtgraph, µm
+      axes, LUT / histogram, linked views, dock / full screen), `image.LineProfile`, `forms.ParamForm` (reads
+      `field(metadata=…)`, GUI-E4), `docks.LogDock`, `session` (atomic, never replays hardware, renames a corrupt file
+      to `.corrupt`), `export.export_bundle` (new output folder, metadata with `method` and `limitations`);
+    - tests with `pytest-qt` offscreen; the package imports none of the four repositories;
+    - `_system/` and the master plan (nanofactorysystem T200) list it.
+
+- [ ] K23: Intermediate stages for the GUI (`demod_preview`) [phase: 6]
+  - Priority: medium
+  - Size: M
+  - Depends on: K6
+  - Done when: one function returns the intermediate stages of one hologram for a given configuration (log
+    spectrum, mask, cropped sideband, field before and after compensation, phase, intensity) from the same code path
+    as the realtime kernel, without a second implementation; its final phase equals `reconstruct_frames` within
+    1e-9 rad; `test_offline_golden.py` unchanged; runs on the CPU without Qt.
+
+- [ ] K24: Pixel-wise stability map of a frame stack (review of 2026-12-02, P2) [phase: 6]
+  - Priority: medium
+  - Size: S
+  - Depends on: –
+  - Done when: the accumulator optionally returns `stability = |⟨U⟩| / ⟨|U|⟩` per pixel after the per-frame phase
+    alignment (1 = stable, 0 = random phase); it is part of the result only when requested; tests with synthetic
+    stacks of known phase noise check the expected value; template: the colleague's `FourierAverage`
+    (`Code/Output_Software/60_Physik_Vergleich.md` P2).
+
+- [ ] K25: Point probes with circular statistics (review of 2026-12-02, P4) [phase: 6]
+  - Priority: low
+  - Size: M
+  - Depends on: –
+  - Done when: `realtime.probes` samples the complex field at given points (bilinear interpolation of the complex
+    field, not of the wrapped phase) per frame or capture and returns phase series with circular mean, circular
+    standard deviation, drift and position; tests with synthetic fields of known drift; template: the colleague's
+    `point_stability` (`60_Physik_Vergleich.md` P4).
+
+- [ ] K26: UI metadata and units in the configuration classes (GUI-E4) [phase: 6]
+  - Priority: medium
+  - Size: M
+  - Depends on: K9
+  - Done when: `RealtimeConfig`, `PropagationConfig` and the parameter-set classes carry `field(metadata=…)` with
+    the keys of GUI-E4 (`label`, `unit`, `min`, `max`, `step`, `decimals`, `help`, `section`, `advanced`,
+    `choices`); field names carry their unit (`PropagationConfig.z`, today in metres, gets a unit in its name with a
+    deprecation path; BREAKING CHANGE noted where it applies); constants a GUI should expose become fields with the
+    old value as default; a test checks the unit suffixes; golden test unchanged.
+
+- [ ] K27: Progress and cancel callbacks in long offline calls [phase: 6]
+  - Priority: low
+  - Size: S
+  - Depends on: –
+  - Done when: batch reconstruction, propagation stacks and replay accept an optional `progress` callback and a
+    cancel token; the interactive file-dialog branch of `pipeline/reconstruction_pipeline.py` (lazy `tkinter`) gets an
+    injectable callback, so a GUI never opens a Tk dialog; default behaviour unchanged.
+
+- [ ] L11: Demodulation calibration editor [phase: 6]
+  - Priority: medium
+  - Size: M
+  - Depends on: L2, K23, K9
+  - Template: Albameasure `fourier_panel` (camera, log spectrum, crop and reconstruction in 2 × 2; drag the
+    sideband; feather; holography preset).
+  - Done when: the user drags the first order on the log spectrum, sets mask shape, size and feather, and crop and
+    reconstruction update (newest request wins); the panel shows the integer order, the subpixel estimate as a
+    diagnosis only (GUI-E7, P20), the distance to DC and the largest radius without overlap; the result is stored as
+    `OrderCalibration` in a parameter set (K9) via `RealtimeConfig.with_order`; all computation through K23.
+
+- [ ] L12: Averaging, stability-map and point-probe panels [phase: 6]
+  - Priority: low
+  - Size: M
+  - Depends on: L2, K24, K25
+  - Template: Albameasure `FourierAverage` display, `point_stability_panel`.
+  - Done when: the stability map of K24 is shown next to the averaged phase with a threshold overlay; probes are
+    placed on the phase image, and their phase and position series are plotted live with circular statistics in a
+    time window; export through `export_bundle`.
+
+- [ ] L13: Line profiles and spectrum analysis [phase: 6]
+  - Priority: low
+  - Size: S
+  - Depends on: L2, P15
+  - Template: ConfocalStudio `profile_line.py`, `spectrum.SpectrumPlot`.
+  - Done when: a line profile with band width works on phase, height and intensity; the PSD (P15) has movable band
+    limits that cannot cross; export with metadata.
+
+- [ ] L14: Remote computation for embedded use on the Work-PC (GUI-E2) [phase: 6]
+  - Priority: medium
+  - Size: M
+  - Depends on: L9, DHMConnect DL-A12, DL-C4
+  - Background: decision GUI-E2 (2026-12-02): the nanofactorysystem system GUI may embed these views (nanofactorysystem
+    T199), but nothing is computed on the Work-PC. This extends O8: an image source may also offer "compute this view
+    with these parameters".
+  - Done when: an `ImageSource` declares its compute capability (`local` / `remote` / `none`); the views ask the
+    source for z re-propagation, demodulation preview, unwrapping, stability map and probe series; the remote adapter
+    forwards them to the DHM service (DL-A12) with the newest-request-wins rule; the setting `compute = "remote_only"`
+    makes every local reconstruction call raise; tested against `dhmconnect.testing`.
+
+- [ ] L15: Optional EXE of the offline viewer (GUI-E8) [phase: 6]
+  - Priority: low
+  - Size: S
+  - Depends on: L3
+  - Done when: a PyInstaller build of the offline viewer (no live mode, no hardware) is documented with a test
+    protocol (open a file, reconstruct, export) and the SHA-256 of the build; the uv environment stays the standard.
 
 ### Phase B — Package backlog (offline library; from `src/offaxisholo/ToDos.txt`)
 
@@ -365,6 +492,19 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
   - Done when: a numerical parametric lens / Zernike fit for use without a background hologram
     (Colomb et al., J. Opt. Soc. Am. A 23, 3177 (2006)) is evaluated on synthetic and real data against
     background compensation; source: `docs/reconstruction_order.md` §6.
+
+- [ ] P19: Power budget of the angular-spectrum propagation (review of 2026-12-02, P8) [phase: B]
+  - Priority: low | Size: S | Depends on: –
+  - Done when: the propagation reports the fraction of power outside the correctly sampled band; above a configurable
+    limit (default 1 %) it warns offline and flags the quality in the realtime path; a test with a field that violates
+    the sampling; template: Deggsign `PropagatorUltimate` (`Code/Output_Software/60_Physik_Vergleich.md` P8).
+
+- [ ] P20: Study subpixel carrier and residual tilt (GUI-E7) [phase: B]
+  - Priority: low | Size: S | Depends on: K9
+  - Done when: a tool in `tools/` compares the integer roll of the first order with a subpixel order estimate plus
+    removal of the residual tilt (Deggsign's automatic sideband) on synthetic and real holograms, judged by the
+    flatness of the background phase; the result is written to `docs/`; the default stays unchanged (a change needs a
+    decision after the study).
 
 ## Items of `docs/realtime/todo_realtime.txt` and where they went
 

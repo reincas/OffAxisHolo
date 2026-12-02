@@ -499,3 +499,12 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** fresh venv (Python 3.12, CPU): `python -m pytest` 272 passed, 14 skipped (incl. `test_offline_golden.py` and `test_import_hygiene.py`); pre-commit black + ruff passed.
 - **Commits:** `3086217` feat(io): read experiment files and raw archives for replay [K12]; this docs(todo) commit.
 - **Follow-ups:** K13 (N-study) can read archived captures with `capture_frames`; the layouts come from nanofactorysystem T83 / T79 and DHMConnect DL-B7 (cross-repository work package AP4, planning 2026-11-26).
+
+### 2026-12-02 13:09 CET — [GUI-E1–E11] Todos from the review of the colleague's GUI software
+- **Status:** done
+- **Changes:**
+  - `TODO.md`: Source: review of the colleague's GUI software (`Datentransfer/Software`) with the maintainer, results and decisions GUI-E1–E11 in `Code/Output_Software/` (files 40, 60, 70, 80). New L10 (shared Qt package `nfqt`, GUI-E1), K23 (intermediate stages for the GUI), K24 (stability map), K25 (point probes), K26 (UI metadata and units), K27 (progress / cancel), L11 (demodulation calibration editor), L12 (averaging / stability / probe panels), L13 (profiles and PSD), L14 (remote computation for embedded use, GUI-E2), L15 (optional EXE viewer) in phase 6; P19 (power budget) and P20 (subpixel study, GUI-E7) in phase B; notes on L0, L1, L3, L9; phase-plan rows; decided row GUI-E1–E11.
+  - `WORKLOG.md`: this entry.
+- **Tests:** none (todo files only, no code changed).
+- **Commits:** this docs(todo) commit on branch `docs/gui-review-todos` (not merged, not pushed).
+- **Follow-ups:** L0 now names the colleague's templates; the coordinate convention comes from nanofactorysystem T183.
