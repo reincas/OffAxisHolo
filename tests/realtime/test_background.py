@@ -21,7 +21,7 @@ from offaxisholo.realtime.background import utc_now
 
 
 def _config(**overrides):
-    parts = {"demod": {"crop": 64, "radius": 20}, "propagation": {"z": (-2.6e-6,)}}
+    parts = {"demod": {"crop": 64, "radius": 20}, "propagation": {"z_m": (-2.6e-6,)}}
     parts.update(overrides)
     return make_config(**parts)
 
@@ -81,7 +81,7 @@ def test_validity_against_the_configuration():
     config = _config()
     model = _pipeline(config).background_model()
     # z, averaging, metrics, reference border and backend keep it valid
-    other_z = _config(propagation={"z": (0.0,)}, averaging={"n_obj": 3})
+    other_z = _config(propagation={"z_m": (0.0,)}, averaging={"n_obj": 3})
     other_z = replace(other_z, compensation=replace(other_z.compensation, ref_border=8))
     assert model.is_valid_for(other_z)
     model.check_config(other_z)

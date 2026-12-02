@@ -413,7 +413,7 @@ class ReconstructionResult:
             field=host.get("field"),
             pixel_um=(dy * 1e6, dx * 1e6),
             z_um=float(result.z) * 1e6,
-            wavelength_um=config.dhm.wavelength * 1e6,
+            wavelength_um=config.dhm.wavelength_m * 1e6,
             propagation_index=float(
                 result.meta.get("propagation_index", config.propagation.n_medium)
             ),

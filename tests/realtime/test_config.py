@@ -44,7 +44,7 @@ def test_mask_radius_matches_offline_hologram():
         ({"averaging": {"mode": "median"}}, "mode"),
         ({"averaging": {"ema_alpha": 0.0}}, "ema_alpha"),
         ({"compensation": {"eps_rel": 0.0}}, "eps_rel"),
-        ({"propagation": {"z": (math.inf,)}}, "finite"),
+        ({"propagation": {"z_m": (math.inf,)}}, "finite"),
     ],
 )
 def test_invalid_configurations(overrides, message):
@@ -59,7 +59,7 @@ def test_invalid_precision_and_backend():
 
 def test_json_roundtrip_and_hash(tmp_path):
     config = make_config(
-        propagation={"z": (-2.6e-6, 1e-6)}, demod={"crop": 64, "radius": 30}
+        propagation={"z_m": (-2.6e-6, 1e-6)}, demod={"crop": 64, "radius": 30}
     )
     path = tmp_path / "rt.json"
     config.to_json(path)
@@ -68,7 +68,7 @@ def test_json_roundtrip_and_hash(tmp_path):
     assert RealtimeConfig.from_json(config.to_json()) == config
     assert loaded.config_hash() == config.config_hash()
     changed = make_config(
-        propagation={"z": (-2.5e-6, 1e-6)}, demod={"crop": 64, "radius": 30}
+        propagation={"z_m": (-2.5e-6, 1e-6)}, demod={"crop": 64, "radius": 30}
     )
     assert changed.config_hash() != config.config_hash()
 
@@ -90,8 +90,8 @@ def test_dhm_from_preset():
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         dhm = DHMConfig.from_preset("Zeiss 63x")
-    assert dhm.wavelength == pytest.approx(0.6749e-6)
-    assert dhm.pixel_pitch == pytest.approx((0.0869e-6, 0.0869e-6))
+    assert dhm.wavelength_m == pytest.approx(0.6749e-6)
+    assert dhm.pixel_pitch_m == pytest.approx((0.0869e-6, 0.0869e-6))
     assert dhm.dc_radius == 304
 
 
@@ -104,4 +104,4 @@ def test_dhm_from_dict_warns_on_inconsistent_duplicates():
     }
     with pytest.warns(UserWarning, match="wavelengthUm"):
         dhm = DHMConfig.from_preset(preset)
-    assert dhm.wavelength == 0.675e-6
+    assert dhm.wavelength_m == 0.675e-6

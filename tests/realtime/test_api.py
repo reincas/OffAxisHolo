@@ -28,7 +28,7 @@ def _config(**overrides):
     parts = {
         "demod": {"crop": 64, "radius": 20},
         "compensation": {"ref_border": 8},
-        "propagation": {"z": (Z,)},
+        "propagation": {"z_m": (Z,)},
         "metrics": {"saturation_level": 3.5},
     }
     for part, values in overrides.items():
@@ -195,15 +195,13 @@ def test_result_message_from_the_session_is_json():
 
 def test_service_needs_only_the_public_names():
     """The service / GUI import surface: entry points and configuration."""
-    code = textwrap.dedent(
-        """
+    code = textwrap.dedent("""
         from offaxisholo.realtime import (
             DemodConfig, DHMConfig, RealtimeConfig, SelectionPolicy,
             ReconstructionSession, reconstruct_frames,
         )
         print("ok")
-        """
-    )
+        """)
     out = subprocess.run(
         [sys.executable, "-c", code], capture_output=True, text=True, check=True
     )

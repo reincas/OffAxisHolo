@@ -45,9 +45,11 @@ The kernel averages in ``push`` (hot path), before the selection is known.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import numpy as np
+
+from ..ui_meta import ui_field
 
 POLICIES = ("all", "threshold", "robust", "best_k")
 _MAD_SCALE = 1.4826  # MAD -> standard deviation for normal data
@@ -79,16 +81,60 @@ class SelectionPolicy:
         Minimum number of used frames, always enforced.
     """
 
-    policy: str = "all"
-    thresholds: dict[str, tuple[float | None, float | None]] = field(
-        default_factory=dict
+    policy: str = ui_field(
+        "all", label="Policy", choices=POLICIES, section="Frame selection"
     )
-    robust_metrics: tuple[str, ...] = ("sideband_fraction", "phase_noise_rad")
-    robust_k: float = 3.5
-    k: int | None = None
-    rank_by: str = "phase_noise_rad"
-    ascending: bool = True
-    min_frames: int = 1
+    thresholds: dict[str, tuple[float | None, float | None]] = ui_field(
+        default_factory=dict,
+        label="Thresholds",
+        section="Frame selection",
+        help="Policy 'threshold': metric name -> (lower, upper); empty = open bound.",
+    )
+    robust_metrics: tuple[str, ...] = ui_field(
+        ("sideband_fraction", "phase_noise_rad"),
+        label="Robust metrics",
+        section="Frame selection",
+        advanced=True,
+        help="Policy 'robust': metrics tested for outliers.",
+    )
+    robust_k: float = ui_field(
+        3.5,
+        label="Robust limit",
+        min=0.0,
+        step=0.5,
+        decimals=1,
+        section="Frame selection",
+        advanced=True,
+        help="Policy 'robust': rejection limit in robust standard deviations.",
+    )
+    k: int | None = ui_field(
+        None,
+        label="Frames kept (best k)",
+        unit="frames",
+        min=1,
+        step=1,
+        section="Frame selection",
+        help="Policy 'best_k'.",
+    )
+    rank_by: str = ui_field(
+        "phase_noise_rad",
+        label="Rank by",
+        section="Frame selection",
+        advanced=True,
+        help="Metric that ranks frames for best_k and min_frames.",
+    )
+    ascending: bool = ui_field(
+        True, label="Lower is better", section="Frame selection", advanced=True
+    )
+    min_frames: int = ui_field(
+        1,
+        label="Minimum frames",
+        unit="frames",
+        min=1,
+        step=1,
+        section="Frame selection",
+        help="Always enforced.",
+    )
 
     def validate(self) -> SelectionPolicy:
         """Check the parameters; raises ValueError with a clear message."""

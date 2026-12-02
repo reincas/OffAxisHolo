@@ -104,7 +104,7 @@ def main():
 
     config = RealtimeConfig(
         dhm=DHMConfig(
-            wavelength=0.675e-6, pixel_pitch=(1e-7, 1e-7), dc_radius=args.dc_radius
+            wavelength_m=0.675e-6, pixel_pitch_m=(1e-7, 1e-7), dc_radius=args.dc_radius
         ),
         demod=DemodConfig(
             size=n,

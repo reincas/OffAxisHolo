@@ -1,7 +1,10 @@
 """
 Typed configuration of the realtime kernel (single source of all parameters).
 
-All lengths in metres (as in the offline library). The position of the first
+All lengths in metres (as in the offline library); field names carry their
+unit (``z_m``, ``wavelength_m``, ``pixel_pitch_m``; K26, the old names still
+work with a DeprecationWarning). Every field has form metadata for the GUI
+(``offaxisholo.ui_meta``, ``field_ui(cls)``). The position of the first
 diffraction order ``order = (fx, fy)`` is given in pixels relative to the
 centre of the centred spectrum, exactly as returned by Hologram.locate_order;
 it is determined once by calibration (realtime.calibration) and never searched
@@ -17,8 +20,10 @@ import hashlib
 import json
 import math
 import warnings
-from dataclasses import asdict, dataclass, field, fields, replace
+from dataclasses import asdict, dataclass, fields, replace
 from pathlib import Path
+
+from ..ui_meta import renamed_fields, ui_field
 
 PRECISIONS = ("single", "double")
 BACKENDS = ("numpy", "cupy")
@@ -44,14 +49,38 @@ def mask_radius(order, size, dc_radius) -> float:
     return rmax
 
 
+@renamed_fields(wavelength="wavelength_m", pixel_pitch="pixel_pitch_m")
 @dataclass
 class DHMConfig:
     """Microscope: vacuum wavelength, pixel pitch in the object plane."""
 
-    wavelength: float
-    pixel_pitch: tuple[float, float]  # (dx along columns, dy along rows)
-    dc_radius: float  # radius of the zero order in spectrum pixels
-    name: str = ""
+    wavelength_m: float = ui_field(
+        label="Wavelength",
+        unit="m",
+        min=0.0,
+        decimals=12,
+        section="DHM",
+        help="Vacuum wavelength of the DHM laser.",
+    )
+    pixel_pitch_m: tuple[float, float] = ui_field(
+        label="Pixel pitch (dx, dy)",
+        unit="m",
+        min=0.0,
+        decimals=12,
+        section="DHM",
+        help="Pixel size in the object plane, (dx along columns, dy along rows); "
+        "from the parameter set, never from Koala.",
+    )
+    dc_radius: float = ui_field(
+        label="DC radius",
+        unit="px",
+        min=0.0,
+        step=1.0,
+        decimals=1,
+        section="DHM",
+        help="Radius of the zero order in spectrum pixels (automatic mask radius).",
+    )
+    name: str = ui_field("", label="Name", section="DHM")
 
     @classmethod
     def from_preset(cls, preset) -> DHMConfig:
@@ -84,8 +113,8 @@ class DHMConfig:
                     stacklevel=2,
                 )
         return cls(
-            wavelength=wavelength,
-            pixel_pitch=pitch,
+            wavelength_m=wavelength,
+            pixel_pitch_m=pitch,
             dc_radius=float(preset["dcRadius"]),
             name=str(preset.get("name", "")),
         )
@@ -95,14 +124,72 @@ class DHMConfig:
 class DemodConfig:
     """Sideband demodulation (spatial filtering)."""
 
-    size: int  # N of the square camera image (N x N)
-    order: tuple[int, int] | None = None  # (fx, fy) from calibration
-    crop: int | None = None  # n of the cropped sideband; None = N (parity mode)
-    radius: float | None = None  # mask radius; None = mask_radius(order, ...)
-    mask: str = "circle"  # 'circle' (offline parity) or 'tukey' (whole crop
-    # weighted with a Tukey window, radius not used; reference skeleton)
-    sideband_alpha: float = 0.5  # Tukey parameter of the sideband window
-    edge_alpha: float = 0.0  # Tukey window on the hologram, 0 = no window
+    size: int = ui_field(
+        label="Image size N",
+        unit="px",
+        min=2,
+        step=2,
+        section="Demodulation",
+        help="N of the square camera image (N x N), even.",
+    )
+    order: tuple[int, int] | None = ui_field(
+        None,
+        label="First order (fx, fy)",
+        unit="px",
+        section="Demodulation",
+        help="Position of the first order relative to the spectrum centre, from "
+        "the calibration (calibrate_order).",
+    )
+    crop: int | None = ui_field(
+        None,
+        label="Crop size n",
+        unit="px",
+        min=2,
+        step=2,
+        section="Demodulation",
+        help="Size of the cropped sideband; empty = N (parity mode).",
+    )
+    radius: float | None = ui_field(
+        None,
+        label="Mask radius",
+        unit="px",
+        min=0.0,
+        step=1.0,
+        decimals=1,
+        section="Demodulation",
+        help="Radius of the circular mask; empty = largest radius that touches "
+        "neither the DC term nor the spectrum border.",
+    )
+    mask: str = ui_field(
+        "circle",
+        label="Mask",
+        choices=MASKS,
+        section="Demodulation",
+        help="'circle' (offline parity) or 'tukey' (whole crop weighted with a "
+        "Tukey window, radius not used; reference skeleton).",
+    )
+    sideband_alpha: float = ui_field(
+        0.5,
+        label="Sideband Tukey alpha",
+        min=0.0,
+        max=1.0,
+        step=0.05,
+        decimals=2,
+        section="Demodulation",
+        advanced=True,
+        help="Tukey parameter of the sideband window (mask 'tukey').",
+    )
+    edge_alpha: float = ui_field(
+        0.0,
+        label="Edge Tukey alpha",
+        min=0.0,
+        max=1.0,
+        step=0.05,
+        decimals=2,
+        section="Demodulation",
+        advanced=True,
+        help="Tukey window on the hologram; 0 = no window.",
+    )
 
     @property
     def n(self) -> int:
@@ -113,40 +200,142 @@ class DemodConfig:
 class CompensationConfig:
     """Background compensation K = conj(Ub) / (|Ub|^2 + eps_rel * max|Ub|^2)."""
 
-    eps_rel: float | str = 1e-3  # 'machine' = finfo(dtype).eps (offline parity)
-    piston: bool = True  # correct the global phase of every frame
-    ref_border: int | None = None  # border width (crop pixels) of the reference
-    # region for the piston phase; None = whole field
+    eps_rel: float | str = ui_field(
+        1e-3,
+        label="Regularisation eps_rel",
+        min=0.0,
+        decimals=6,
+        section="Compensation",
+        advanced=True,
+        help="Relative regularisation of K; 'machine' = finfo(dtype).eps "
+        "(offline parity).",
+    )
+    piston: bool = ui_field(
+        True,
+        label="Piston correction",
+        section="Compensation",
+        help="Correct the global phase of every frame against the background.",
+    )
+    ref_border: int | None = ui_field(
+        None,
+        label="Reference border",
+        unit="px",
+        min=1,
+        step=1,
+        section="Compensation",
+        help="Border width (crop pixels) of the reference region for the piston "
+        "phase; empty = whole field.",
+    )
 
 
 @dataclass
 class AveragingConfig:
     """Averaging of the complex (piston corrected) object fields."""
 
-    mode: str = "block"
-    n_obj: int = 16  # frames per measurement (block)
-    n_bg: int = 64  # frames of the background
-    window: int = 16  # number of frames of the sliding mode
-    ema_alpha: float = 0.05
-    renorm_every: int = 1000  # sliding: re-sum the ring buffer against drift
-    # sliding / EMA frame gating (K17): metric name -> (lower, upper), None =
-    # open bound; evaluated per frame on the device; NaN rejects the frame.
-    # Block mode uses the frame selection (SelectionPolicy 'threshold') instead.
-    gate: dict[str, tuple[float | None, float | None]] = field(default_factory=dict)
+    mode: str = ui_field(
+        "block",
+        label="Mode",
+        choices=AVERAGING_MODES,
+        section="Averaging",
+        help="'block' (one measurement), 'sliding' (window) or 'ema' (live).",
+    )
+    n_obj: int = ui_field(
+        16,
+        label="Object frames",
+        unit="frames",
+        min=1,
+        step=1,
+        section="Averaging",
+        help="Frames per measurement (block mode).",
+    )
+    n_bg: int = ui_field(
+        64,
+        label="Background frames",
+        unit="frames",
+        min=1,
+        step=1,
+        section="Averaging",
+    )
+    window: int = ui_field(
+        16,
+        label="Sliding window",
+        unit="frames",
+        min=1,
+        step=1,
+        section="Averaging",
+        help="Number of frames of the sliding mode.",
+    )
+    ema_alpha: float = ui_field(
+        0.05,
+        label="EMA alpha",
+        min=0.0,
+        max=1.0,
+        step=0.01,
+        decimals=3,
+        section="Averaging",
+        help="N_eff = (2 - alpha) / alpha.",
+    )
+    renorm_every: int = ui_field(
+        1000,
+        label="Re-sum every",
+        unit="frames",
+        min=1,
+        step=100,
+        section="Averaging",
+        advanced=True,
+        help="Sliding mode: re-sum the ring buffer against drift.",
+    )
+    gate: dict[str, tuple[float | None, float | None]] = ui_field(
+        default_factory=dict,
+        label="Frame gate",
+        section="Averaging",
+        advanced=True,
+        help="Sliding / EMA frame gating (K17): metric name -> (lower, upper), "
+        "empty = open bound; evaluated per frame on the device; NaN rejects the "
+        "frame. Block mode uses the frame selection instead.",
+    )
 
     def __post_init__(self):
         # JSON gives lists; keep the bounds as tuples (equality, hashing)
         self.gate = {str(k): tuple(v) for k, v in dict(self.gate).items()}
 
 
+@renamed_fields(z="z_m")
 @dataclass
 class PropagationConfig:
     """Angular spectrum propagation of the compensated field."""
 
-    z: tuple[float, ...] = ()  # distances in metres; () = hologram plane
-    padding: bool = False  # border-mean + zero padding (see angularSpectrum)
-    band_limit: bool = True
-    n_medium: float = 1.0  # refractive index of the propagation medium
+    z_m: tuple[float, ...] = ui_field(
+        (),
+        label="Distances z",
+        unit="m",
+        decimals=9,
+        section="Propagation",
+        help="Propagation distances; empty = hologram plane.",
+    )
+    padding: bool = ui_field(
+        False,
+        label="Padding",
+        section="Propagation",
+        advanced=True,
+        help="Border mean + zero padding before the propagation.",
+    )
+    band_limit: bool = ui_field(
+        True,
+        label="Band limit",
+        section="Propagation",
+        advanced=True,
+        help="Band-limited angular spectrum method.",
+    )
+    n_medium: float = ui_field(
+        1.0,
+        label="Propagation index",
+        min=1.0,
+        step=0.001,
+        decimals=4,
+        section="Propagation",
+        help="Refractive index of the propagation medium that belongs to z.",
+    )
 
 
 @dataclass
@@ -157,22 +346,73 @@ class MetricsConfig:
     benchmark runs. The levels are in camera counts (8-bit camera: 255).
     """
 
-    enabled: bool = False
-    saturation_level: float = 255.0  # pixels >= level count as saturated
-    black_level: float = 0.0  # pixels <= level count as black
-    capacity: int | None = None  # frames kept; None = max(n_obj, window)
+    enabled: bool = ui_field(False, label="Frame metrics", section="Metrics")
+    saturation_level: float = ui_field(
+        255.0,
+        label="Saturation level",
+        unit="counts",
+        min=0.0,
+        step=1.0,
+        decimals=0,
+        section="Metrics",
+        help="Pixels >= level count as saturated.",
+    )
+    black_level: float = ui_field(
+        0.0,
+        label="Black level",
+        unit="counts",
+        min=0.0,
+        step=1.0,
+        decimals=0,
+        section="Metrics",
+        help="Pixels <= level count as black.",
+    )
+    capacity: int | None = ui_field(
+        None,
+        label="Frames kept",
+        unit="frames",
+        min=1,
+        step=1,
+        section="Metrics",
+        advanced=True,
+        help="Empty = max(n_obj, window).",
+    )
 
 
 @dataclass
 class RealtimeConfig:
-    dhm: DHMConfig
-    demod: DemodConfig
-    compensation: CompensationConfig = field(default_factory=CompensationConfig)
-    averaging: AveragingConfig = field(default_factory=AveragingConfig)
-    propagation: PropagationConfig = field(default_factory=PropagationConfig)
-    metrics: MetricsConfig = field(default_factory=MetricsConfig)
-    precision: str = "single"
-    backend: str = "numpy"
+    """Complete configuration of the realtime kernel (sections as fields)."""
+
+    dhm: DHMConfig = ui_field(label="DHM", section="DHM")
+    demod: DemodConfig = ui_field(label="Demodulation", section="Demodulation")
+    compensation: CompensationConfig = ui_field(
+        default_factory=CompensationConfig,
+        label="Compensation",
+        section="Compensation",
+    )
+    averaging: AveragingConfig = ui_field(
+        default_factory=AveragingConfig, label="Averaging", section="Averaging"
+    )
+    propagation: PropagationConfig = ui_field(
+        default_factory=PropagationConfig, label="Propagation", section="Propagation"
+    )
+    metrics: MetricsConfig = ui_field(
+        default_factory=MetricsConfig, label="Metrics", section="Metrics"
+    )
+    precision: str = ui_field(
+        "single",
+        label="Precision",
+        choices=PRECISIONS,
+        section="Compute",
+        help="'double' reproduces the CPU results; 'single' is faster on the GPU.",
+    )
+    backend: str = ui_field(
+        "numpy",
+        label="Backend",
+        choices=BACKENDS,
+        section="Compute",
+        help="'numpy' (CPU) or 'cupy' (GPU).",
+    )
 
     # ------------------------------------------------------------ derived
     @property
@@ -186,7 +426,8 @@ class RealtimeConfig:
     def crop_pitch(self) -> tuple[float, float]:
         """Pixel pitch dx' = dx * N / n of the demodulated field."""
         factor = self.demod.size / self.demod.n
-        return (self.dhm.pixel_pitch[0] * factor, self.dhm.pixel_pitch[1] * factor)
+        pitch = self.dhm.pixel_pitch_m
+        return (pitch[0] * factor, pitch[1] * factor)
 
     # --------------------------------------------------------- validation
     def validate(self) -> RealtimeConfig:
@@ -224,7 +465,7 @@ class RealtimeConfig:
             raise ValueError("n_obj, n_bg, window and renorm_every must be >= 1.")
         if not 0.0 < a.ema_alpha <= 1.0:
             raise ValueError("ema_alpha must be in (0, 1].")
-        if not all(math.isfinite(z) for z in p.z):
+        if not all(math.isfinite(z) for z in p.z_m):
             raise ValueError("Propagation distances must be finite.")
         m = self.metrics
         if a.gate:
@@ -271,6 +512,16 @@ class RealtimeConfig:
     @classmethod
     def from_dict(cls, data: dict) -> RealtimeConfig:
         def build(klass, values):
+            values = dict(values)
+            for old, new in getattr(klass, "_renamed_fields", {}).items():
+                if old in values:
+                    warnings.warn(
+                        f"Key '{old}' of {klass.__name__} is deprecated; use "
+                        f"'{new}' (K26).",
+                        DeprecationWarning,
+                        stacklevel=3,
+                    )
+                    values.setdefault(new, values.pop(old))
             kwargs = {}
             for f in fields(klass):
                 if f.name not in values:

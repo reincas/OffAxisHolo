@@ -239,8 +239,8 @@ def to_realtime_config(
     )
     config = RealtimeConfig(
         dhm=DHMConfig(
-            wavelength=float(parameter_set["wavelength_um"]) * 1e-6,
-            pixel_pitch=(float(pixel_x) * 1e-6, float(pixel_y) * 1e-6),
+            wavelength_m=float(parameter_set["wavelength_um"]) * 1e-6,
+            pixel_pitch_m=(float(pixel_x) * 1e-6, float(pixel_y) * 1e-6),
             dc_radius=math.nan if dc_radius is None else float(dc_radius),
             name=str(parameter_set.get("name", "")),
         ),
@@ -253,7 +253,7 @@ def to_realtime_config(
         ),
         compensation=compensation,
         propagation=PropagationConfig(
-            z=(float(rec["z_um"]) * 1e-6,),
+            z_m=(float(rec["z_um"]) * 1e-6,),
             n_medium=float(rec["propagation_index"]),
         ),
         precision=str(rec.get("precision", "single")),

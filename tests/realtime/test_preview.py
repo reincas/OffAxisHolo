@@ -22,7 +22,7 @@ def _config(**overrides):
     parts = {
         "demod": {"crop": 64, "radius": 20},
         "compensation": {"ref_border": 8},
-        "propagation": {"z": (Z,)},
+        "propagation": {"z_m": (Z,)},
     }
     for part, values in overrides.items():
         parts[part] = {**parts.get(part, {}), **values}
