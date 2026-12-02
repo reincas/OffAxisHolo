@@ -517,3 +517,12 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** none (todo files only).
 - **Commits:** this docs(todo) commit on branch `docs/gui-review-todos`.
 - **Follow-ups:** the maintainer creates the `nfqt` remote.
+
+### 2026-12-02 14:16 CET — [L10] nfqt repository created; axis rule
+- **Status:** done
+- **Changes:**
+  - `TODO.md`: L10 records the repository `https://github.com/hannesrobben/nfqt` (cloned to `Code/nfqt`, base `main`); decided row GUI-E11 amended (document and check only, nothing fundamental changes).
+  - `WORKLOG.md`: this entry.
+- **Tests:** none (todo files only).
+- **Commits:** this docs(todo) commit on branch `docs/gui-review-todos`.
+- **Follow-ups:** none.

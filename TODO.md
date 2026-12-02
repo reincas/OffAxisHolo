@@ -87,7 +87,7 @@ All decisions O1–O11 and the global decisions that block todos here were taken
 | G7 | 2026-11-18 | Material registry in nanofactorysystem = master; its versioned JSON export is the source of the material presets here (K9); no silent defaults (a missing index raises or warns with the source). One DHM wavelength 0.674994 µm. |
 | G10 | 2026-11-18 | SA1 a-priori mask (default) from `occupied_um` + `pose_tolerance_um` (context) + `optical_margin_um` (parameter set), rasterised by a helper here (K19); SA3 no second pass; SA4 `reference_source` ladder; SA5 this package only aligns the frames of one measurement. |
 | DL-A3 b | 2026-11-18 | `intensity` → `intensity_rel` = I_object / I_background (dimensionless, 1.0 = empty substrate), because compensation divides the fields (K16). |
-| GUI-E1–E11 | 2026-12-02 | GUI decisions after the review of the colleague's GUI software (`Code/Output_Software/40_Offene_Entscheidungen.md`): shared Qt blocks in an own repository `nfqt` (E1 → L10); the nanofactorysystem system GUI may embed this GUI's views, but nothing is computed on the Work-PC: display operations that need computation go to the DHM service (E2 → L14, extends O8); UI metadata via `dataclasses.field(metadata=…)` (E4 → K26); subpixel carrier only as a study (E7 → P20); uv by default, EXE only for the offline viewer (E8 → L15); English UI with `tr()` (E9); the colleague allowed reuse of his code as template for version 0, never a 1:1 copy (E10); one system-wide coordinate convention, provisional since 2026-12-02 (E11 → nanofactorysystem T183). |
+| GUI-E1–E11 | 2026-12-02 | GUI decisions after the review of the colleague's GUI software (`Code/Output_Software/40_Offene_Entscheidungen.md`): shared Qt blocks in an own repository `nfqt` (E1 → L10); the nanofactorysystem system GUI may embed this GUI's views, but nothing is computed on the Work-PC: display operations that need computation go to the DHM service (E2 → L14, extends O8); UI metadata via `dataclasses.field(metadata=…)` (E4 → K26); subpixel carrier only as a study (E7 → P20); uv by default, EXE only for the offline viewer (E8 → L15); English UI with `tr()` (E9); the colleague allowed reuse of his code as template for version 0, never a 1:1 copy (E10); E11: a system-wide coordinate convention is only documented and checked (nanofactorysystem T183, F44); display axes are not taken into account for now and nothing fundamental is changed (maintainer, 2026-12-02). |
 
 ## Open
 
@@ -307,9 +307,8 @@ wish list in its `todo.txt`).
       to `.corrupt`), `export.export_bundle` (new output folder, metadata with `method` and `limitations`);
     - tests with `pytest-qt` offscreen; the package imports none of the four repositories;
     - `_system/` and the master plan (nanofactorysystem T200) list it.
-  - Proposal (2026-12-02, waiting for the maintainer): a new, separate GitHub repository `nfqt` next to the four
-    others (not inside nanofactorysystem: OffAxisHolo and MIRA must not depend on it), base branch `main`; the
-    maintainer creates the empty remote, the skeleton is built locally when L10 starts.
+  - Repository created by the maintainer on 2026-12-02: `https://github.com/hannesrobben/nfqt`, cloned to
+    `Code/nfqt` (base branch `main`, so far only LICENSE and README); the skeleton is built when L10 starts.
 
 - [ ] K23: Intermediate stages for the GUI (`demod_preview`) [phase: 6]
   - Priority: medium
