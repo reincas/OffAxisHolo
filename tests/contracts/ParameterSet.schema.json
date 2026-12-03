@@ -3,7 +3,7 @@
   "$id": "https://schemas.dhmconnect.invalid/ParameterSet.schema.json",
   "title": "ParameterSet",
   "description": "Named, saveable reconstruction configuration (O11). Draft owned together with OffAxisHolo K9; config_hash = SHA-256 of the canonical JSON of camera, objective, reconstruction, phase_sign, wavelength_um, n_surround, optical_margin_um and min_reference_fraction (dhmconnect.schemas.parameter_set_hash).",
-  "x-schema-version": "0.1",
+  "x-schema-version": "0.2",
   "type": "object",
   "properties": {
     "message_type": {
@@ -12,7 +12,7 @@
     "schema_version": {
       "type": "string",
       "pattern": "^[0-9]+\\.[0-9]+$",
-      "description": "Version of this contract (major.minor). This file defines 0.1."
+      "description": "Version of this contract (major.minor). This file defines 0.2 (0.2: optional frame_consistency, DL-B15)."
     },
     "parameter_set_id": {
       "$ref": "common.schema.json#/$defs/id"
@@ -219,6 +219,29 @@
       "minimum": 0,
       "maximum": 1,
       "description": "Warning below this reference fraction (D13)."
+    },
+    "frame_consistency": {
+      "type": "object",
+      "description": "Consistency check of the frames of one measurement before they are combined (DHMConnect DL-B15). Optional (0.2); without it: on_violation fail, stage position not checked.",
+      "properties": {
+        "on_violation": {
+          "enum": [
+            "fail",
+            "drop"
+          ],
+          "description": "fail: the job fails (reconstruction_failed, reason frame_consistency); drop: frames with a violation are dropped (a stage-position violation always fails)."
+        },
+        "stage_tolerance_um": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Largest deviation of the actual from the commanded stage position per axis (start value 0.2 um, colleague practice C2)."
+        },
+        "exposure_rel_tolerance": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Relative exposure difference still counted as equal (default 1e-6)."
+        }
+      }
     }
   },
   "required": [
