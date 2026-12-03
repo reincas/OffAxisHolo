@@ -45,18 +45,19 @@ from .focus import AutofocusConfig
 from .result import FrameRecord, ReconstructionResult
 from .selection import SelectionPolicy, select_frames
 
-OUTPUTS = ("phase", "intensity_rel", "field")
+OUTPUTS = ("phase", "intensity_rel", "field", "stability")
 # Accepted for callers written before the contract 1.0 (K16).
 _OUTPUT_ALIASES = {"intensity": "intensity_rel"}
 
 
-def _check_outputs(outputs) -> bool:
-    """Validate ``outputs``; returns whether the complex field is requested."""
+def _check_outputs(outputs) -> tuple[bool, bool]:
+    """Validate ``outputs``; returns whether the complex field and the
+    stability map (K24) are requested."""
     outputs = tuple(_OUTPUT_ALIASES.get(name, name) for name in outputs)
     unknown = set(outputs) - set(OUTPUTS)
     if unknown:
         raise ValueError(f"Unknown outputs {sorted(unknown)}. Possible: {OUTPUTS}.")
-    return "field" in outputs
+    return "field" in outputs, "stability" in outputs
 
 
 class ReconstructionSession:
@@ -70,8 +71,10 @@ class ReconstructionSession:
         Frame selection applied in :meth:`result`; default policy ``all``.
     outputs : sequence of str, optional
         Products of every result: ``"phase"`` and ``"intensity_rel"`` are
-        always included, ``"field"`` adds the complex field (``"intensity"`` is
-        accepted as an old name of ``"intensity_rel"``).
+        always included, ``"field"`` adds the complex field, ``"stability"``
+        the pixel-wise stability map (K24; the pipeline then also averages
+        |U|) (``"intensity"`` is accepted as an old name of
+        ``"intensity_rel"``).
     metrics : bool, optional
         Compute the per-frame metrics (default True). Overrides
         ``config.metrics.enabled``; the stored configuration shows the value
@@ -119,7 +122,7 @@ class ReconstructionSession:
         self.min_reference_fraction = min_reference_fraction
         self.selection = (selection or SelectionPolicy()).validate()
         self.background_max_age_s = background_max_age_s
-        self._include_field = _check_outputs(outputs)
+        self._include_field, self._include_stability = _check_outputs(outputs)
         config = replace(config, metrics=replace(config.metrics, enabled=bool(metrics)))
         selecting = self.selection.policy != "all"
         if selecting and not metrics:
@@ -132,7 +135,11 @@ class ReconstructionSession:
                 f"'block'; sliding / EMA gate frames with averaging.gate (K17)."
             )
         self.pipeline = OffAxisPipeline(
-            config, xp=xp, profile=profile, keep_fields=selecting
+            config,
+            xp=xp,
+            profile=profile,
+            keep_fields=selecting,
+            stability=self._include_stability,
         )
         capacity = (
             self.pipeline._metrics.capacity
@@ -268,6 +275,7 @@ class ReconstructionSession:
             pipe.result(z, propagation_index),
             pipe,
             include_field=self._include_field,
+            include_stability=self._include_stability,
             timings_s=timings_s,
             selection=selection,
             warnings=warnings,
@@ -340,7 +348,7 @@ def reconstruct_frames(
         Frame selection; default policy ``all``.
     outputs : sequence of str, optional
         ``"phase"`` and ``"intensity_rel"`` are always included; ``"field"``
-        adds the complex field.
+        adds the complex field, ``"stability"`` the stability map (K24).
     frame_info : sequence of dict, optional
         Acquisition values per object frame, passed through unchanged.
     metrics : bool, optional
