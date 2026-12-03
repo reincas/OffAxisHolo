@@ -97,19 +97,6 @@ All decisions O1–O11 and the global decisions that block todos here were taken
 
 ### Phase 2 — Replay, N-study, public API
 
-- [ ] K13: N-study [phase: 2]
-  - Priority: medium
-  - Size: S
-  - Depends on: K2, K3, K12
-  - Done when:
-    - `tools/noise_vs_n.py` reports the noise in the reference region against the number of frames for
-      subsets 1, 2, 4, … N and for each selection policy, from a replayed capture;
-    - the evaluation on real data (captures with `keep_raw = all`) is recorded in WORKLOG.md and gives
-      the input for O3. Partial result allowed while no such captures exist.
-  - Note (2026-11-19, MIRA MI-31): report the noise with the shared definition `mira.noise.reference_noise`
-    (optional import) so fusion, comparison and this study give the same number; `mira.noise.fit_noise_model`
-    fits σ² = σt²/(Nf·Np) + σcoh²/Np (M4).
-
 ### Phase 3 — Validation on the DHM-PC (hardware)
 
 - [ ] K14: GPU validation on the DHM-PC [phase: 3]
@@ -520,6 +507,20 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## In Progress
 <!-- Claude Code moves a todo here when starting work. -->
+
+- [~] K13: N-study [phase: 2]
+  - Priority: medium
+  - Size: S
+  - Depends on: K2, K3, K12
+  - Done when:
+    - `tools/noise_vs_n.py` reports the noise in the reference region against the number of frames for
+      subsets 1, 2, 4, … N and for each selection policy, from a replayed capture;
+    - the evaluation on real data (captures with `keep_raw = all`) is recorded in WORKLOG.md and gives
+      the input for O3. Partial result allowed while no such captures exist.
+  - Note (2026-11-19, MIRA MI-31): report the noise with the shared definition `mira.noise.reference_noise`
+    (optional import) so fusion, comparison and this study give the same number; `mira.noise.fit_noise_model`
+    fits σ² = σt²/(Nf·Np) + σcoh²/Np (M4).
+  - Status 2026-12-03: the tool part is done (`tools/noise_vs_n.py --experiment`: replay of one capture, subsets 1, 2, 4, … N, policies `all` / `robust` / `best_half` / `threshold`, reference noise of the kernel and optionally `mira.noise.reference_noise`; commits `8f314c1`, `00dda51`, `a58b859`). Open: the evaluation on real captures with `keep_raw = all` (none exist yet; `_system/LAB_PC_CHECKS.md` part C) and its record in WORKLOG.md as input for O3.
 
 - [~] K9: Parameter sets and saveable configurations (O11) [phase: 4]
   - Priority: high

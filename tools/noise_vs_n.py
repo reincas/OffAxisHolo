@@ -1,9 +1,22 @@
 """
-Phase noise vs. number of averaged object / background frames (C14, G1.4).
+Phase noise vs. number of averaged object / background frames (C14, G1.4, K13).
 
     python tools/noise_vs_n.py                          # synthetic frames
     python tools/noise_vs_n.py --background DIR --objects DIR --order FX FY
                                --dc-radius R [--crop n] [--region r0 r1 c0 c1]
+    python tools/noise_vs_n.py --experiment EXPERIMENT --capture ID
+                               --background-capture ID --config CONFIG.json
+                               [--raw-root DIR] [--thresholds JSON] [--z-um Z]
+
+Replay mode (K13): the frames of one capture of a nanofactorysystem experiment
+file (or of its raw archive, K12) are reconstructed for the subsets of the first
+1, 2, 4, ... N frames with every selection policy (``all``, ``robust``,
+``best_half`` = ``best_k`` with k = ceil(n / 2), and ``threshold`` when
+``--thresholds`` is given). The table lists the frames used and the phase noise
+in the reference region (``quality["phase_noise_rad"]``, plane removed); when
+MIRA is installed, also ``mira.noise.reference_noise`` on the same region (the
+shared definition of MI-31), so fusion, comparison and this study give the same
+number. The result is the input for decision O3 (default selection policy).
 
 The phase noise is the standard deviation of the phase difference between
 two fully independent results (object AND background frames split into two
@@ -18,6 +31,8 @@ measurement PC with a static scene, frames as tif/png files in two folders).
 """
 
 import argparse
+import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -27,6 +42,8 @@ from offaxisholo.realtime import (
     DHMConfig,
     OffAxisPipeline,
     RealtimeConfig,
+    SelectionPolicy,
+    reconstruct_frames,
 )
 
 
@@ -73,8 +90,165 @@ def phase_noise(config, backgrounds, objects, n_bg, n_obj, region):
     return float(np.std(d) / np.sqrt(2))
 
 
-def main():
+def subset_sizes(n_frames: int) -> list[int]:
+    """1, 2, 4, ... up to ``n_frames``, and ``n_frames`` itself."""
+    sizes, n = [], 1
+    while n < n_frames:
+        sizes.append(n)
+        n *= 2
+    return sizes + [n_frames]
+
+
+def selection_policies(n: int, thresholds: dict | None = None) -> dict:
+    """Selection policies compared for a subset of ``n`` frames (name -> policy)."""
+    policies = {
+        "all": SelectionPolicy(),
+        "robust": SelectionPolicy(policy="robust"),
+        "best_half": SelectionPolicy(policy="best_k", k=max(1, math.ceil(n / 2))),
+    }
+    if thresholds:
+        policies["threshold"] = SelectionPolicy(
+            policy="threshold", thresholds=dict(thresholds)
+        )
+    return policies
+
+
+def reference_region(config: RealtimeConfig, shape, reference_mask=None):
+    """Reference region of a result: the a-priori mask or the border ring."""
+    if reference_mask is not None:
+        return np.asarray(reference_mask, dtype=bool)
+    border = config.compensation.ref_border
+    if border is None:
+        return None
+    ring = np.zeros(shape, dtype=bool)
+    ring[:border, :] = ring[-border:, :] = True
+    ring[:, :border] = ring[:, -border:] = True
+    return ring
+
+
+def _mira_noise(phase, region):
+    """``mira.noise.reference_noise`` (plane removed), None without MIRA."""
+    try:
+        from mira.noise import reference_noise
+    except ImportError:
+        return None
+    if region is None:
+        return None
+    return float(reference_noise(phase, region, detrend="plane").sigma_rad)
+
+
+def noise_table(
+    frames,
+    background,
+    config: RealtimeConfig,
+    *,
+    sizes=None,
+    thresholds: dict | None = None,
+    reference_mask=None,
+    z_um: float | None = None,
+) -> list[dict]:
+    """Phase noise of the result against the number of frames and the policy (K13).
+
+    Parameters
+    ----------
+    frames : sequence of array
+        Object frames of one capture, in acquisition order.
+    background : sequence of array or BackgroundModel
+        Background frames (or a stored model), the same for every row.
+    config : RealtimeConfig
+        Kernel configuration with the calibrated order.
+    sizes : sequence of int, optional
+        Subset sizes (first n frames); default :func:`subset_sizes`.
+    thresholds : dict, optional
+        Limits for the ``threshold`` policy (metric -> (lower, upper)).
+    reference_mask : array_like of bool, optional
+        A-priori reference region; default the border ring of the config.
+    z_um : float, optional
+        Propagation distance in µm; default from the configuration.
+
+    Returns
+    -------
+    list of dict
+        One row per subset size and policy: ``n_frames``, ``policy``,
+        ``n_used``, ``phase_noise_rad`` (kernel quality),
+        ``phase_noise_mira_rad`` (None without MIRA) and ``reference_source``.
+    """
+    frames = list(frames)
+    if not isinstance(background, (list, tuple)) and hasattr(background, "__iter__"):
+        background = list(background)
+    rows = []
+    for n in sizes or subset_sizes(len(frames)):
+        if not 1 <= n <= len(frames):
+            raise ValueError(f"subset size {n} outside 1..{len(frames)}")
+        for name, policy in selection_policies(n, thresholds).items():
+            result = reconstruct_frames(
+                frames[:n],
+                background,
+                config,
+                selection=policy,
+                reference_mask=reference_mask,
+                z=None if z_um is None else z_um * 1e-6,
+            )
+            region = reference_region(config, result.phase_rad.shape, reference_mask)
+            rows.append(
+                {
+                    "n_frames": n,
+                    "policy": name,
+                    "n_used": sum(1 for record in result.frames if record.used),
+                    "phase_noise_rad": result.quality["phase_noise_rad"],
+                    "phase_noise_mira_rad": _mira_noise(result.phase_rad, region),
+                    "reference_source": result.quality["reference_source"],
+                }
+            )
+    return rows
+
+
+def format_noise_table(rows: list[dict]) -> str:
+    """Text table of :func:`noise_table` (noise in mrad)."""
+
+    def mrad(value):
+        return "-" if value is None else f"{value * 1e3:.2f}"
+
+    lines = [f"{'n_frames':>8} {'policy':>10} {'used':>5} {'noise':>9} {'mira':>9}"]
+    for row in rows:
+        lines.append(
+            f"{row['n_frames']:>8d} {row['policy']:>10} {row['n_used']:>5d} "
+            f"{mrad(row['phase_noise_rad']):>9} {mrad(row['phase_noise_mira_rad']):>9}"
+        )
+    return "\n".join(lines)
+
+
+def replay_main(args) -> None:
+    """Replay mode: noise table of one capture of an experiment file."""
+    from offaxisholo.io.experiment import capture_frames
+
+    config = RealtimeConfig.from_json(args.config)
+    frames, _ = capture_frames(args.experiment, args.capture, raw_root=args.raw_root)
+    background, _ = capture_frames(
+        args.experiment, args.background_capture, raw_root=args.raw_root
+    )
+    thresholds = json.loads(args.thresholds) if args.thresholds else None
+    rows = noise_table(
+        list(frames), list(background), config, thresholds=thresholds, z_um=args.z_um
+    )
+    print(
+        f"capture {args.capture} of {args.experiment}, background "
+        f"{args.background_capture}; phase noise (mrad), reference "
+        f"{rows[0]['reference_source']}"
+    )
+    print(format_noise_table(rows))
+
+
+def main(argv=None):
+    """Command line; ``argv`` for tests (default ``sys.argv``)."""
     parser = argparse.ArgumentParser(description="Phase noise vs. N")
+    parser.add_argument("--experiment", type=Path)
+    parser.add_argument("--capture")
+    parser.add_argument("--background-capture")
+    parser.add_argument("--config", type=Path)
+    parser.add_argument("--raw-root", type=Path, default=None)
+    parser.add_argument("--thresholds", default=None)
+    parser.add_argument("--z-um", type=float, default=None)
     parser.add_argument("--background", type=Path)
     parser.add_argument("--objects", type=Path)
     parser.add_argument("--order", type=int, nargs=2)
@@ -83,7 +257,13 @@ def main():
     parser.add_argument("--region", type=int, nargs=4, default=None)
     parser.add_argument("--n-obj", type=int, nargs="*", default=[1, 2, 4, 8, 16, 32])
     parser.add_argument("--n-bg", type=int, nargs="*", default=[1, 4, 16, 64])
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+
+    if args.experiment is not None:
+        if not (args.capture and args.background_capture and args.config):
+            raise SystemExit("--capture, --background-capture and --config required")
+        replay_main(args)
+        return
 
     synthetic = args.background is None
     max_obj, max_bg = 2 * max(args.n_obj), 2 * max(args.n_bg)
