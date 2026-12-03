@@ -179,6 +179,10 @@ class OffAxisPipeline:
     frame until ``apply_selection(mask)`` rebuilds the average from the used
     frames (frame selection, realtime.selection); memory ``n_obj * n**2``
     complex values.
+
+    ``stability=True`` (K24) also averages |U| so that ``stability_map()``
+    gives |<U>| / <|U|> per pixel of the crop grid (1 = stable phase, 0 =
+    random phase); one extra real buffer (sliding: one extra real ring).
     """
 
     def __init__(
@@ -187,6 +191,7 @@ class OffAxisPipeline:
         xp=None,
         profile: bool = False,
         keep_fields: bool = False,
+        stability: bool = False,
     ):
         self.config = config.validate()
         self.config_hash = config.config_hash()
@@ -248,7 +253,7 @@ class OffAxisPipeline:
 
         self.crop_pitch = config.crop_pitch
         self._transfer_cache = {}
-        self._acc = make_accumulator(xp, config.averaging)
+        self._acc = make_accumulator(xp, config.averaging, track_magnitude=stability)
         self.timer = StageTimer(xp, profile=profile)
         if keep_fields and config.averaging.mode != "block":
             raise ValueError(
@@ -702,6 +707,24 @@ class OffAxisPipeline:
         return [(index, weight > 0.5) for index, weight in self._metrics.weights()]
 
     # ------------------------------------------------------------------- results
+    def stability_map(self):
+        """|<U>| / <|U|> per pixel of the piston-corrected fields (K24).
+
+        Computed in the hologram plane on the crop grid (n, n), over the frames
+        of the current average (block: the used ones after a selection).
+
+        Returns
+        -------
+        array
+            Device array of the real dtype, values in [0, 1].
+
+        Raises
+        ------
+        RuntimeError
+            Without ``OffAxisPipeline(stability=True)`` or before a frame.
+        """
+        return self._acc.stability()
+
     def compensated_field(self):
         """mean(U) * K in the hologram plane (crop grid)."""
         if self.K is None:

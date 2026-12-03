@@ -27,25 +27,68 @@ A rejected frame (w = 0) leaves the EMA unchanged and occupies its slot of the
 sliding window without contributing. Without a weight the accumulators run
 exactly the ungated code. Reading ``n_effective`` or ``mean`` of a gated
 accumulator synchronises once (result time only).
+
+Stability map (K24): with ``track_magnitude=True`` an accumulator also averages
+|U| the same way (block: sum, sliding: second ring, EMA: second state);
+``stability()`` returns |<U>| / <|U|> per pixel of the piston-aligned fields:
+1 = the same phase in every frame, near 0 = random phase. Off by default (no
+extra memory or work).
 """
 
 
-class BlockAccumulator:
-    def __init__(self, xp):
+def _stability(xp, mean_field, mean_magnitude):
+    """|<U>| / <|U|>, 0 where no magnitude was accumulated."""
+    magnitude = xp.abs(mean_field)
+    safe = xp.where(mean_magnitude > 0, mean_magnitude, 1.0)
+    return xp.where(mean_magnitude > 0, magnitude / safe, 0.0)
+
+
+class _MagnitudeMixin:
+    """Common ``stability()`` of the accumulators (K24)."""
+
+    track_magnitude = False
+
+    def _require_magnitude(self):
+        if not self.track_magnitude:
+            raise RuntimeError("stability() needs track_magnitude=True.")
+
+    def stability(self):
+        """|<U>| / <|U|> per pixel (device array of the real dtype)."""
+        self._require_magnitude()
+        return _stability(self.xp, self.mean(), self.mean_magnitude())
+
+
+class BlockAccumulator(_MagnitudeMixin):
+    def __init__(self, xp, track_magnitude=False):
         self.xp = xp
+        self.track_magnitude = bool(track_magnitude)
         self._sum = None
+        self._abs_sum = None
         self.count = 0
 
     def reset(self):
         self.count = 0
         if self._sum is not None:
             self._sum[...] = 0
+        if self._abs_sum is not None:
+            self._abs_sum[...] = 0
 
     def add(self, field):
         if self._sum is None:
             self._sum = self.xp.zeros_like(field)
+            if self.track_magnitude:
+                self._abs_sum = self.xp.zeros(field.shape, dtype=field.real.dtype)
         self._sum += field
+        if self._abs_sum is not None:
+            self._abs_sum += self.xp.abs(field)
         self.count += 1
+
+    def mean_magnitude(self):
+        """<|U|> (needs ``track_magnitude``)."""
+        self._require_magnitude()
+        if self.count == 0:
+            raise RuntimeError("No frames accumulated.")
+        return self._abs_sum / self.count
 
     @property
     def n_effective(self) -> float:
@@ -57,11 +100,14 @@ class BlockAccumulator:
         return self._sum / self.count
 
 
-class SlidingAccumulator:
-    def __init__(self, xp, window, renorm_every=1000):
+class SlidingAccumulator(_MagnitudeMixin):
+    def __init__(self, xp, window, renorm_every=1000, track_magnitude=False):
         if window < 1:
             raise ValueError("window must be >= 1.")
         self.xp = xp
+        self.track_magnitude = bool(track_magnitude)
+        self._abs_ring = None
+        self._abs_sum = None
         self.window = int(window)
         self.renorm_every = int(renorm_every)
         self._ring = None
@@ -84,6 +130,9 @@ class SlidingAccumulator:
         if self._ring is not None:
             self._ring[...] = 0
             self._sum[...] = 0
+        if self._abs_ring is not None:
+            self._abs_ring[...] = 0
+            self._abs_sum[...] = 0
         if self._weights is not None:
             self._weights[...] = 0
             self._weight_sum[...] = 0
@@ -101,6 +150,12 @@ class SlidingAccumulator:
         if self._ring is None:
             self._ring = self.xp.zeros((self.window,) + field.shape, dtype=field.dtype)
             self._sum = self.xp.zeros_like(field)
+            if self.track_magnitude:
+                rdtype = field.real.dtype
+                self._abs_ring = self.xp.zeros(
+                    (self.window,) + field.shape, dtype=rdtype
+                )
+                self._abs_sum = self.xp.zeros(field.shape, dtype=rdtype)
         if weight is not None:
             if self._weights is None:
                 self._weights = self.xp.zeros((self.window,), dtype=weight.dtype)
@@ -110,11 +165,17 @@ class SlidingAccumulator:
             self._weights[self._index] = weight
         self._sum += field - self._ring[self._index]
         self._ring[self._index] = field
+        if self._abs_ring is not None:
+            magnitude = self.xp.abs(field)  # already weighted
+            self._abs_sum += magnitude - self._abs_ring[self._index]
+            self._abs_ring[self._index] = magnitude
         self._index = (self._index + 1) % self.window
         self.count += 1
         self._since_renorm += 1
         if self._since_renorm >= self.renorm_every:
             self._sum[...] = self.xp.sum(self._ring, axis=0)
+            if self._abs_ring is not None:
+                self._abs_sum[...] = self.xp.sum(self._abs_ring, axis=0)
             if self._weights is not None:
                 self._weight_sum[...] = self.xp.sum(self._weights)
             self._since_renorm = 0
@@ -135,12 +196,23 @@ class SlidingAccumulator:
             return self._sum / self._weight_sum
         return self._sum / min(self.count, self.window)
 
+    def mean_magnitude(self):
+        """<|U|> over the window (needs ``track_magnitude``)."""
+        self._require_magnitude()
+        if self.count == 0:
+            raise RuntimeError("No frames accumulated.")
+        if self._weights is not None:
+            return self._abs_sum / self._weight_sum
+        return self._abs_sum / min(self.count, self.window)
 
-class EMAAccumulator:
-    def __init__(self, xp, alpha):
+
+class EMAAccumulator(_MagnitudeMixin):
+    def __init__(self, xp, alpha, track_magnitude=False):
         if not 0.0 < alpha <= 1.0:
             raise ValueError("alpha must be in (0, 1].")
         self.xp = xp
+        self.track_magnitude = bool(track_magnitude)
+        self._abs_state = None
         self.alpha = float(alpha)
         self._state = None
         self.count = 0
@@ -170,6 +242,9 @@ class EMAAccumulator:
         """
         if self._state is None:
             self._state = self.xp.zeros_like(field)
+            if self.track_magnitude:
+                self._abs_state = self.xp.zeros(field.shape, dtype=field.real.dtype)
+        magnitude = None if self._abs_state is None else self.xp.abs(field)
         if weight is not None:
             if self._started is None:
                 self._started = self.xp.zeros((), dtype=weight.dtype)
@@ -177,12 +252,18 @@ class EMAAccumulator:
             # step 1 until the first accepted frame (copies it), alpha after it
             step = weight * (self._started * (self.alpha - 1.0) + 1.0)
             self._state += step * (field - self._state)
+            if magnitude is not None:
+                self._abs_state += step * (magnitude - self._abs_state)
             self._started[...] = self.xp.maximum(self._started, weight)
             self._accepted += weight
         elif self.count == 0:
             self._state[...] = field
+            if magnitude is not None:
+                self._abs_state[...] = magnitude
         else:
             self._state += self.alpha * (field - self._state)
+            if magnitude is not None:
+                self._abs_state += self.alpha * (magnitude - self._abs_state)
         self.count += 1
 
     @property
@@ -203,15 +284,23 @@ class EMAAccumulator:
             raise RuntimeError("No frame passed the gate.")
         return self._state
 
+    def mean_magnitude(self):
+        """EMA of |U| (needs ``track_magnitude``)."""
+        self._require_magnitude()
+        self.mean()  # same checks
+        return self._abs_state
 
-def make_accumulator(xp, averaging):
-    """Accumulator for an AveragingConfig."""
+
+def make_accumulator(xp, averaging, track_magnitude=False):
+    """Accumulator for an AveragingConfig (``track_magnitude``: K24 stability)."""
     if averaging.mode == "block":
-        return BlockAccumulator(xp)
+        return BlockAccumulator(xp, track_magnitude)
     if averaging.mode == "sliding":
-        return SlidingAccumulator(xp, averaging.window, averaging.renorm_every)
+        return SlidingAccumulator(
+            xp, averaging.window, averaging.renorm_every, track_magnitude
+        )
     if averaging.mode == "ema":
-        return EMAAccumulator(xp, averaging.ema_alpha)
+        return EMAAccumulator(xp, averaging.ema_alpha, track_magnitude)
     raise ValueError(f"Unknown averaging mode '{averaging.mode}'.")
 
 
