@@ -30,6 +30,7 @@ LIGHT_MODULES = [
     "offaxisholo.realtime.selection",
     "offaxisholo.realtime.api",
     "offaxisholo.realtime.background",
+    "offaxisholo.realtime.probes",
     "offaxisholo.io.background",
     "offaxisholo.io.experiment",
 ]

@@ -14,7 +14,8 @@ return a ``ReconstructionResult`` (contract 1.0; ``to_message`` /
 ``unwrap_tile`` / ``TileUnwrap`` / ``residue_count`` (K11),
 ``default_versions``, focus sweep ``focus_sweep`` / ``AutofocusConfig`` /
 ``sweep_range`` (K10), intermediate stages of one hologram
-``demod_preview`` / ``DemodPreview`` (K23).
+``demod_preview`` / ``DemodPreview`` (K23), point probes ``probe_series`` /
+``ProbeStats`` (K25).
 
 Lightweight: importing this package loads neither tkinter, matplotlib,
 scikit-image, OpenCV nor scidatacontainer (tests/test_import_hygiene.py).
@@ -61,6 +62,8 @@ _LAZY = {
     "unwrap_tile": ".unwrapping",
     "TileUnwrap": ".unwrapping",
     "residue_count": ".unwrapping",
+    "probe_series": ".probes",
+    "ProbeStats": ".probes",
     "DemodPreview": ".preview",
     "demod_preview": ".preview",
 }
