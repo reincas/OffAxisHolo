@@ -13,8 +13,33 @@ from ..config.presets import (
     load_material_preset,
 )
 from ..io.loader import DataLoader
+from ..progress import Progress
 from ..reconstruction import Hologram, HologramProcessor, ReferenceHologram
 from ..utils import get_logger
+
+#: File types of the background dialog (K27: also given to injected dialogs)
+BACKGROUND_FILETYPES = [
+    ("Image Files", ["*.tif", "*.png"]),
+    ("DataContainer", "*.zdc"),
+]
+
+
+class _TkDialogs:
+    """The former tkinter dialogs of the interactive branch (default, K27)."""
+
+    def ask_yes_no(self, title: str, message: str) -> bool:
+        from tkinter import messagebox
+
+        return bool(messagebox.askyesno(title=title, message=message))
+
+    def ask_open_file(self, filetypes) -> str | None:
+        from tkinter import filedialog
+
+        handle = filedialog.askopenfile(mode="r", filetypes=filetypes)
+        if handle is None:
+            return None
+        handle.close()
+        return handle.name
 
 
 class ReconstructionPipeline:
@@ -42,6 +67,7 @@ class ReconstructionPipeline:
         logger=None,
         backend: Literal["numpy", "cupy"] = None,
         precision: Literal["double", "single"] = None,
+        dialogs=None,
     ):
         """
         backend:      array backend for the reconstruction ('numpy' = CPU,
@@ -49,6 +75,11 @@ class ReconstructionPipeline:
                       (offaxisholo.set_backend).
         precision:    'double' or 'single'. None uses the global setting
                       (offaxisholo.set_precision).
+        dialogs:      object with ask_yes_no(title, message) -> bool and
+                      ask_open_file(filetypes) -> str | None, used in the
+                      interactive branch (no background given) instead of
+                      tkinter, so that a GUI never opens a Tk dialog (K27).
+                      None keeps the tkinter dialogs.
         """
         self.backend = backend
         self.precision = precision
@@ -111,32 +142,26 @@ class ReconstructionPipeline:
                     raise NotImplementedError("Background presets not yet implemented.")
 
                 # Interactive dialogs only in this branch: tkinter is imported
-                # here, so that importing the pipeline never needs a display.
-                from tkinter import filedialog, messagebox
+                # here (default dialogs), so that importing the pipeline never
+                # needs a display; a GUI passes its own dialogs (K27).
+                ask = dialogs if dialogs is not None else _TkDialogs()
 
-                response = messagebox.askyesno(
-                    title="Background data", message="Is Background data available?"
+                response = ask.ask_yes_no(
+                    "Background data", "Is Background data available?"
                 )
                 if response:
                     # background data is available - get background path
                     no_compensation = False
                     while not no_compensation:  # loop for falsely pressed cancel
-                        path = filedialog.askopenfile(
-                            mode="r",
-                            filetypes=[
-                                ("Image Files", ["*.tif", "*.png"]),
-                                ("DataContainer", "*.zdc"),
-                            ],
-                        )
+                        path = ask.ask_open_file(BACKGROUND_FILETYPES)
                         if path is not None:
                             self.background_data_available = True
-                            self.background_data_path = path.name
-                            path.close()
+                            self.background_data_path = path
                             break
                         else:
-                            no_compensation = messagebox.askyesno(
-                                title="Aberration compensation",
-                                message="Reconstruct Hologram without aberration \
+                            no_compensation = ask.ask_yes_no(
+                                "Aberration compensation",
+                                "Reconstruct Hologram without aberration \
                                                                     compensation?",
                             )
                             if no_compensation:
@@ -148,9 +173,9 @@ class ReconstructionPipeline:
                                 compensation_method = "None"
                 else:
                     # ask for other compensation method
-                    zernike_compensation = messagebox.askyesno(
-                        title="Compensation Method",
-                        message="Do you want to use Zernike Polynomials as"
+                    zernike_compensation = ask.ask_yes_no(
+                        "Compensation Method",
+                        "Do you want to use Zernike Polynomials as"
                         " compensation method?",
                     )
                     if zernike_compensation:
@@ -391,16 +416,24 @@ class ReconstructionPipeline:
                 indent=4,
             )
 
-    def run_reconstruction(self, **kwargs):
+    def run_reconstruction(self, progress=None, cancel=None, **kwargs):
         """
         Run the reconstruction with the backend and precision of this pipeline.
         Result arrays stay on the selected backend (use
         self.processor.to_cpu() or offaxisholo.to_numpy for NumPy arrays).
-        """
-        with array_backend.use_backend(self.backend, precision=self.precision):
-            self._run_reconstruction(**kwargs)
 
-    def _run_reconstruction(self, **kwargs):
+        progress, cancel: optional progress callback ``progress(fraction,
+        message)`` and cancel token (K27): reported after loading the data
+        and at the end; the cancel token is checked before loading and
+        before the reconstruction (the reconstruction itself is one step).
+        """
+        report = Progress(progress, cancel)
+        with array_backend.use_backend(self.backend, precision=self.precision):
+            self._run_reconstruction(_report=report, **kwargs)
+        report.report(1.0, "reconstructed", check=False)
+
+    def _run_reconstruction(self, _report=None, **kwargs):
+        report = _report if _report is not None else Progress()
         # propagation_distance: kwargs have priority, then default
         propagation_distance = (
             kwargs.get("propagation_distance")
@@ -517,7 +550,9 @@ class ReconstructionPipeline:
         )
 
         # Acquire Data
+        report.report(0.0, "loading data")
         data, background_data = self.get_data()
+        report.report(0.2, "reconstructing")
 
         if self.using_layer_data:
             raise NotImplementedError(

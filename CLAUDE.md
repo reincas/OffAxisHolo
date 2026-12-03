@@ -61,7 +61,8 @@ black . && ruff check --fix .         # formatting and linting (line length 88)
 - `reconstruction/phaseUnwrapping.py`: `"Fast 2D"` (scikit-image, CPU, default) and `"Least Squares"` (DCT, GPU-capable, not validated on DHM data), plus older variants.
 - `reconstruction/fieldops.py`: pure functions `phase`, `intensity`, `phase_to_height`.
 - `reconstruction/plotter_class.py`: `DHMPlotter` (matplotlib). `reconstruction/base_class.py`: `HologramCore`.
-- `pipeline/reconstruction_pipeline.py`: `ReconstructionPipeline` (batch workflow; tkinter dialogs only in the interactive branch).
+- `pipeline/reconstruction_pipeline.py`: `ReconstructionPipeline` (batch workflow; tkinter dialogs only in the interactive branch, replaceable with `dialogs=` (`ask_yes_no`, `ask_open_file`) so a GUI never opens Tk, K27; `run_reconstruction(progress=, cancel=)`).
+- `progress.py` (K27): `Progress`, `CancelToken`, `OperationCancelled` (same interface as `nanofactorysystem.progress`, T187); `progress(fraction, message)` / `cancel` on `OffAxisPipeline.results` and `focus_sweep` (per distance), `reconstruct_frames` (per frame), `tools/replay_experiment.replay` (per capture) and the batch pipeline; without them nothing changes.
 - `single_functions/functions.py`: `reconstruct_hologram`, `reconstruct_single_hologram`.
 - `io/loader.py` (`DataLoader`), `io/structure.py` (scidatacontainer containers), `simulation/simulate.py` (synthetic holograms), `utils.py` (`get_logger`, `get_hologram`).
 - `config/`: presets as JSON (`DHM_preset/Zeiss_20x.json`, `Zeiss_63x.json`; `Background_preset/SZ2080.json`) loaded by `config/presets.py`. Known inconsistencies, documented but not fixed (K9): duplicate keys (`xPixelSizeUm`/`yPixelSizeUm` vs `pixelPitch`, `wavelengthUm` vs `wavelength`) and `"name": "Zeiss 63X"` against the preset key `"Zeiss 63x"`.

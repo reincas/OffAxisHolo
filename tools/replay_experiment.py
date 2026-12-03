@@ -27,6 +27,7 @@ import numpy as np
 
 from offaxisholo.io.background import load_background
 from offaxisholo.io.experiment import capture_frames, list_captures
+from offaxisholo.progress import Progress
 from offaxisholo.realtime import RealtimeConfig, reconstruct_frames
 
 
@@ -39,6 +40,8 @@ def replay(
     captures=None,
     raw_root=None,
     z_um: float | None = None,
+    progress=None,
+    cancel=None,
 ) -> dict:
     """Reconstruct DHM captures of an experiment file.
 
@@ -58,6 +61,10 @@ def replay(
         Local archive root for frames that stayed on the DHM-PC.
     z_um : float, optional
         Propagation distance in µm; default from the configuration.
+    progress : callable, optional
+        ``progress(fraction, message)`` per capture (K27).
+    cancel : CancelToken, threading.Event or callable, optional
+        Checked between captures and frames; raises ``OperationCancelled``.
 
     Returns
     -------
@@ -78,8 +85,12 @@ def replay(
             if (row["has_holograms"] or row["has_raw_ref"])
             and row["capture_id"] != background_capture
         ]
+    report = Progress(progress, cancel)
+    captures = list(captures)
     results = {}
-    for capture_id in captures:
+    for number, capture_id in enumerate(captures):
+        part = report.sub(number / len(captures), (number + 1) / len(captures))
+        part.report(0.0, f"capture {capture_id}")
         frames, info = capture_frames(path, capture_id, raw_root=raw_root)
         results[capture_id] = reconstruct_frames(
             list(frames),
@@ -87,7 +98,11 @@ def replay(
             config,
             frame_info=[{"replay_index": i["index"]} for i in info],
             z=None if z_um is None else z_um * 1e-6,
+            progress=part.callback
+            and (lambda f, m, p=part, c=capture_id: p.report(f, f"capture {c}: {m}")),
+            cancel=cancel,
         )
+    report.report(1.0, "done", check=False)
     return results
 
 
