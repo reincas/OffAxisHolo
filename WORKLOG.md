@@ -576,3 +576,16 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** targeted: `tests/realtime/test_noise_study.py`, `test_replay_experiment.py`, `tests/test_import_hygiene.py`, `tests/test_offline_golden.py` 43 passed; the noise tests also with MIRA on the path (kernel and MIRA noise agree to 1e-6). Synthetic mode run once by hand (unchanged output format).
 - **Commits:** `8f314c1` feat(tools): noise against frame count per selection policy on replay [K13], `00dda51` test(tools): check the N-study on synthetic stacks and a replayed capture [K13], `a58b859` docs(tools): name the replay mode of the N-study [K13], plus this docs(todo) commit.
 - **Follow-ups:** real-data evaluation (part C of the lab checks) gives the input for O3; K13 stays In Progress until then.
+
+### 2026-12-03 11:32 CET — [K11] Unwrapping per tile and test plan K11-T
+- **Status:** done (synthetic part of K11-T; the real-data part stays in `_system/LAB_PC_CHECKS.md` part C)
+- **Changes:**
+  - `src/offaxisholo/realtime/unwrapping.py`: `unwrap_tile()` → `TileUnwrap` (method, residues, consistency flag up to one offset, max congruence error, valid pixels; `quality()`), `residue_count()`, `CONSISTENCY_TOL_RAD`; `TemporalUnwrapper(reanchor_every=, reanchor_method=, max_mismatch_fraction=)` with `n_updates`, `reanchored`, `mismatch_fraction` (default unchanged).
+  - `src/offaxisholo/realtime/__init__.py`: lazy exports `unwrap_tile`, `TileUnwrap`, `residue_count`.
+  - `tools/unwrapping_k11t.py` (new): the synthetic K11-T study (5 structures × 3 Δn × 3 noise levels + missing / shifted layer; 5 methods; criterion) writing its section of the report.
+  - `tests/realtime/test_tile_unwrapping.py` (new): 10 tests; `tests/realtime/test_unwrapping_k11t.py` (new): 3 tests.
+  - `docs/realtime/unwrapping_comparison.md`: K11-T results (table, runtime, criterion) and findings. `CLAUDE.md`: unwrapping module.
+  - `TODO.md`: K11 to Done, new K29 (guarded re-anchoring). `WORKLOG.md`: this entry.
+- **Tests:** targeted: `tests/realtime` + `tests/test_import_hygiene.py` + `tests/test_offline_golden.py` 296 passed, 8 skipped (before the last lint fixes); after them the unwrapping tests, the tool tests and the hygiene test 38 passed. Study run: 55 sequences in ≈ 30 s (CPU, 128 × 128 px).
+- **Commits:** `b1bd196` feat(realtime): unwrap one tile with quality data, re-anchor temporal [K11], `b859255` test(realtime): check tile unwrapping and temporal re-anchoring [K11], `2beb210` feat(tools): run the test plan K11-T on synthetic layer sequences [K11], `f684691` docs(unwrapping): record the synthetic K11-T results and findings [K11], plus this docs(todo) commit.
+- **Follow-ups:** K29 (guarded re-anchor). Criterion on synthetic data: temporal not a general default (worse at 0.6 rad noise), but the method for steep walls with Δn ≥ 0.03; least squares not a default. Decision O5 stays with the maintainer after the real-data part. MIRA's stitching (MI-40) has its own per-tile unwrapping; `unwrap_tile` can replace it later (no change in MIRA now).
