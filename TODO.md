@@ -405,13 +405,6 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
   - Done when: the maintainer's idea "latexify_py for LaTeX export of Python functions" is evaluated for
     the core formulas (paper use).
 
-- [ ] P15: Zernike decomposition and radial PSD as pure functions (requested by MIRA MI-74, MI-75) [phase: B]
-  - Priority: medium | Size: M | Depends on: –
-  - Done when: `offaxisholo` offers a Zernike decomposition (named modes, masked aperture) and a radially
-    averaged PSD (frequency axis in 1/µm) as pure, backend-agnostic functions with tests on synthetic
-    data; the old script `attic/legacy_tests/test_zernike.py` is reviewed for reuse; MIRA is told the final
-    signatures.
-
 - [ ] P16: Compare compensation before propagation with propagating both fields (found during B5) [phase: B]
   - Priority: low | Size: M | Depends on: real data of a known reference structure at several z
   - Done when: `P_z{E_obj · conj(E_ref) / |E_ref|²}` (current order) and `P_z{E_obj} / P_z{E_ref}` are
@@ -556,6 +549,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Done
 
+- [x] P15: Zernike decomposition and radial PSD as pure functions — 2026-12-03 — `offaxisholo.analysis`: `zernike_decompose` / `zernike_map` / `noll_to_nm` (Noll order and normalisation, named modes, masked aperture, coefficients in the input unit) and `radial_psd` (1/µm, normalisation of `mira.noise.radial_psd`); signatures given to MIRA in MI-74 / MI-75; the attic script `test_zernike.py` is not in the local attic — commits: `0af7e75`, `abbe130`, `f9facbd`.
 - [x] K27: Progress and cancel callbacks in long offline calls — 2026-12-03 — `offaxisholo.progress` (same interface as nanofactorysystem T187); `progress` / `cancel` on `OffAxisPipeline.results` and `focus_sweep`, `reconstruct_frames`, `replay()` and `ReconstructionPipeline.run_reconstruction`; `ReconstructionPipeline(dialogs=)` replaces the Tk dialogs of the interactive branch; defaults unchanged — commits: `b514b92`, `ae04650`, `eeef7f2`, `47ad8eb`.
 - [x] K25: Point probes with circular statistics — 2026-12-03 — `realtime.probes.probe_series` samples frames or results at points (bilinear interpolation of the complex field), returns phase series, circular mean / resultant length / circular std, drift per frame and per second; cancelling samples (four corners cancel) are rejected; `sliding_circular_mean` in O(n); tests with synthetic fields of known drift — commits: `0fb0a26`, `2b7e364`, `aaeb15c`.
 - [x] K24: Pixel-wise stability map of a frame stack — 2026-12-03 — accumulators with `track_magnitude` give |⟨U⟩| / ⟨|U|⟩ per pixel (block / sliding / EMA, gate weights respected); `OffAxisPipeline(stability=True).stability_map()`, output `"stability"` → `ReconstructionResult.stability` and optional buffer `stability`; tests with known Gaussian phase noise (exp(−σ²/2)) — commits: `6f7fed8`, `da3b1fb`, `9412295`, `db34d8c`.
