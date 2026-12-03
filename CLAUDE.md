@@ -88,6 +88,10 @@ black . && ruff check --fix .         # formatting and linting (line length 88)
 - `preview.py` (K23): `demod_preview(hologram, background, config, *, z, propagation_index, reference_mask)` → `DemodPreview` (windowed hologram, centred log spectrum, sideband filter at the order, cropped sideband, field raw / after piston / compensated / propagated, phase, intensity; host arrays) for the analysis GUI; every stage comes from `OffAxisPipeline` itself (one frame, block mode), so the phase equals the kernel path within 1e-9 rad.
 - Noise model: σ² ≈ σ_obj²/N_obj + σ_bg²/N_bg (background floor).
 
+**Analysis functions** (`analysis/`, P15; pure, NumPy or CuPy, no plotting)
+- `analysis.wavefront`: `zernike_decompose(values, mask=, n_modes=15, center=, radius=)` → `ZernikeFit` (Noll order and normalisation, named modes `NOLL_NAMES` such as `defocus`, `astigmatism_0`, `coma_x`; coefficients in the unit of the input, `variance_share`, `residual_rms`, fitted map), `zernike_map`, `noll_to_nm`; theta from +x (axis 1) towards +y (axis 0).
+- `analysis.spectral`: `radial_psd(values, pixel_um, mask=, n_bins=32, detrend="plane")` → (frequency in 1/µm, PSD in unit² · µm²), the normalisation of `mira.noise.radial_psd` (Parseval). MIRA wraps both (MI-74, MI-75).
+
 **Facts from the hardware analysis that matter here**
 - Camera: Basler acA1920-155um, ROI 1024 × 1024, 8 bit (1 MiB per frame), exposure about 16.8 ms. Zeiss 63x preset: pixel pitch 0.0869 µm in the object plane, `dcRadius` 304, `propagationDistance` 1.1e-7 m, while a focus of about −2.6 µm was measured (open decision G4 / O1).
 - The pixel size reported by Koala configuration 180 belongs to a 20x objective (finding B17). The pixel size always comes from the parameter set, never from the device.
