@@ -75,3 +75,101 @@ the spatial **and** the temporal result per layer.
 better at walls / tall structures, shows no drift above the noise over the full layer count, and recovers
 from a bad layer by re-anchoring. Least squares becomes a default only if the same comparison shows it
 better than `fast2d` on developed structures.
+
+<!-- K11-T results -->
+
+### K11-T results, synthetic part (2026-12-03, `tools/unwrapping_k11t.py`, 128 × 128 px, 30 layers of 0.5 µm, CPU)
+
+RMS error of the last layer against the truth in rad (offset removed); walls = pixels with a height gradient > 1 µm/px; step = error of the top-to-base height in µm; drift = slope of the error per layer × layers (rad); tail = worst error in the second half of the sequence.
+
+| structure | Δn | noise | special | residues | fast2d | LS | LS congr. | temporal | temp. re-anchor | walls fast2d | walls temporal | step fast2d | step temporal | drift temporal | tail temporal | tail re-anchor |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| stairs | 0.012 | 0.05 | - | 0 | 0.087 | 0.087 | 0.087 | 0.087 | 0.087 | 0.087 | 0.087 | -0.00 | -0.00 | -0.000 | 0.087 | 0.087 |
+| stairs | 0.012 | 0.3 | - | 0 | 0.308 | 0.308 | 0.308 | 0.308 | 0.308 | 0.318 | 0.318 | -0.05 | -0.05 | +0.000 | 0.310 | 0.310 |
+| stairs | 0.012 | 0.6 | - | 13 | 0.601 | 0.607 | 0.601 | 0.786 | 0.603 | 0.599 | 0.793 | -0.06 | -0.05 | +0.178 | 0.786 | 0.675 |
+| stairs | 0.03 | 0.05 | - | 0 | 0.087 | 0.087 | 0.087 | 0.087 | 0.087 | 0.088 | 0.088 | -0.00 | -0.00 | +0.000 | 0.087 | 0.087 |
+| stairs | 0.03 | 0.3 | - | 0 | 0.311 | 0.311 | 0.311 | 0.311 | 0.311 | 0.311 | 0.311 | -0.04 | -0.04 | -0.000 | 0.311 | 0.311 |
+| stairs | 0.03 | 0.6 | - | 18 | 0.609 | 0.617 | 0.609 | 0.782 | 0.612 | 0.595 | 0.859 | +0.07 | +0.01 | +0.175 | 0.782 | 0.660 |
+| stairs | 0.05 | 0.05 | - | 0 | 0.087 | 0.087 | 0.087 | 0.087 | 0.087 | 0.088 | 0.088 | -0.00 | -0.00 | -0.000 | 0.087 | 0.087 |
+| stairs | 0.05 | 0.3 | - | 12 | 0.307 | 0.453 | 0.387 | 0.307 | 0.307 | 0.315 | 0.315 | +0.04 | +0.04 | -0.000 | 0.311 | 0.311 |
+| stairs | 0.05 | 0.6 | - | 48 | 0.604 | 0.989 | 0.744 | 0.763 | 0.619 | 0.644 | 0.741 | +0.01 | -0.12 | +0.168 | 0.763 | 0.677 |
+| pillars | 0.012 | 0.05 | - | 0 | 0.086 | 0.086 | 0.086 | 0.086 | 0.086 | 0.085 | 0.085 | -0.08 | -0.08 | -0.000 | 0.087 | 0.087 |
+| pillars | 0.012 | 0.3 | - | 0 | 0.309 | 0.309 | 0.309 | 0.309 | 0.309 | 0.308 | 0.308 | -0.07 | -0.07 | -0.002 | 0.311 | 0.311 |
+| pillars | 0.012 | 0.6 | - | 13 | 0.603 | 0.608 | 0.603 | 0.769 | 0.612 | 0.615 | 0.690 | -0.12 | -0.37 | +0.188 | 0.769 | 0.671 |
+| pillars | 0.03 | 0.05 | - | 0 | 0.087 | 0.087 | 0.087 | 0.087 | 0.087 | 0.086 | 0.086 | -0.04 | -0.04 | +0.000 | 0.087 | 0.087 |
+| pillars | 0.03 | 0.3 | - | 0 | 0.308 | 0.308 | 0.308 | 0.308 | 0.308 | 0.300 | 0.300 | -0.08 | -0.08 | +0.000 | 0.311 | 0.311 |
+| pillars | 0.03 | 0.6 | - | 30 | 0.606 | 0.628 | 0.605 | 0.776 | 0.604 | 0.608 | 0.866 | -0.04 | -0.15 | +0.182 | 0.776 | 0.669 |
+| pillars | 0.05 | 0.05 | - | 0 | 0.087 | 0.087 | 0.087 | 0.087 | 0.087 | 0.086 | 0.086 | -0.02 | -0.02 | -0.000 | 0.087 | 0.087 |
+| pillars | 0.05 | 0.3 | - | 25 | 0.309 | 0.392 | 0.309 | 0.309 | 0.309 | 0.309 | 0.309 | +0.01 | +0.01 | +0.003 | 0.311 | 0.311 |
+| pillars | 0.05 | 0.6 | - | 118 | 0.628 | 0.927 | 0.964 | 0.796 | 0.642 | 0.768 | 0.849 | -0.03 | -0.15 | +0.192 | 0.796 | 0.697 |
+| doe | 0.012 | 0.05 | - | 0 | 0.087 | 0.087 | 0.087 | 0.087 | 0.087 | 0.087 | 0.087 | +0.10 | +0.10 | +0.000 | 0.087 | 0.087 |
+| doe | 0.012 | 0.3 | - | 0 | 0.307 | 0.307 | 0.307 | 0.307 | 0.307 | 0.304 | 0.304 | +0.17 | +0.17 | -0.001 | 0.310 | 0.310 |
+| doe | 0.012 | 0.6 | - | 13 | 0.598 | 0.601 | 0.599 | 0.770 | 0.609 | 0.605 | 0.817 | +0.20 | +0.09 | +0.168 | 0.770 | 0.662 |
+| doe | 0.03 | 0.05 | - | 0 | 0.087 | 0.087 | 0.087 | 0.087 | 0.087 | 0.086 | 0.086 | +0.03 | +0.03 | +0.000 | 0.087 | 0.087 |
+| doe | 0.03 | 0.3 | - | 0 | 0.308 | 0.308 | 0.308 | 0.308 | 0.308 | 0.309 | 0.309 | +0.09 | +0.09 | +0.001 | 0.312 | 0.312 |
+| doe | 0.03 | 0.6 | - | 27 | 0.602 | 0.665 | 0.602 | 0.755 | 0.614 | 0.600 | 0.739 | -0.08 | -0.13 | +0.152 | 0.755 | 0.650 |
+| doe | 0.05 | 0.05 | - | 0 | 0.087 | 0.087 | 0.087 | 0.087 | 0.087 | 0.087 | 0.087 | +0.01 | +0.01 | -0.000 | 0.087 | 0.087 |
+| doe | 0.05 | 0.3 | - | 34 | 0.309 | 1.405 | 0.881 | 0.309 | 0.309 | 0.310 | 0.310 | -0.00 | -0.00 | +0.000 | 0.312 | 0.312 |
+| doe | 0.05 | 0.6 | - | 107 | 0.619 | 2.442 | 2.909 | 0.790 | 0.665 | 0.658 | 0.782 | -0.01 | -0.11 | +0.201 | 0.790 | 0.673 |
+| wall | 0.012 | 0.05 | - | 0 | 0.087 | 0.087 | 0.087 | 0.087 | 0.087 | 0.089 | 0.089 | +0.03 | +0.03 | +0.000 | 0.087 | 0.087 |
+| wall | 0.012 | 0.3 | - | 0 | 0.307 | 0.307 | 0.307 | 0.307 | 0.307 | 0.316 | 0.316 | +0.01 | +0.01 | +0.001 | 0.310 | 0.310 |
+| wall | 0.012 | 0.6 | - | 14 | 0.603 | 0.606 | 0.603 | 0.781 | 0.608 | 0.612 | 0.668 | +0.17 | +0.02 | +0.195 | 0.785 | 0.675 |
+| wall | 0.03 | 0.05 | - | 0 | 0.087 | 0.087 | 0.087 | 0.087 | 0.087 | 0.088 | 0.088 | +0.01 | +0.01 | -0.000 | 0.087 | 0.087 |
+| wall | 0.03 | 0.3 | - | 0 | 0.308 | 0.308 | 0.308 | 0.308 | 0.308 | 0.301 | 0.301 | -0.00 | -0.00 | -0.001 | 0.311 | 0.311 |
+| wall | 0.03 | 0.6 | - | 25 | 0.606 | 0.642 | 0.614 | 0.784 | 0.608 | 0.611 | 0.827 | +0.00 | -0.10 | +0.181 | 0.784 | 0.665 |
+| wall | 0.05 | 0.05 | - | 0 | 0.086 | 0.086 | 0.086 | 0.086 | 0.086 | 0.088 | 0.088 | +0.00 | +0.00 | +0.000 | 0.087 | 0.087 |
+| wall | 0.05 | 0.3 | - | 34 | 0.309 | 0.728 | 2.983 | 0.309 | 0.309 | 0.307 | 0.307 | +0.01 | +0.01 | +0.001 | 0.311 | 0.311 |
+| wall | 0.05 | 0.6 | - | 90 | 0.611 | 1.373 | 3.063 | 0.808 | 0.621 | 0.680 | 0.771 | +0.03 | -0.09 | +0.215 | 0.808 | 0.680 |
+| wall_sharp | 0.012 | 0.05 | - | 0 | 0.087 | 0.087 | 0.087 | 0.087 | 0.087 | 0.089 | 0.089 | +0.02 | +0.02 | -0.000 | 0.087 | 0.087 |
+| wall_sharp | 0.012 | 0.3 | - | 0 | 0.307 | 0.307 | 0.307 | 0.307 | 0.307 | 0.310 | 0.310 | -0.03 | -0.03 | +0.000 | 0.312 | 0.312 |
+| wall_sharp | 0.012 | 0.6 | - | 17 | 0.607 | 0.620 | 0.607 | 0.821 | 0.607 | 0.589 | 0.746 | -0.01 | -0.23 | +0.219 | 0.821 | 0.673 |
+| wall_sharp | 0.03 | 0.05 | - | 4 | 3.020 | 3.020 | 3.020 | 0.087 | 3.020 | 3.142 | 0.088 | -22.50 | +0.00 | +0.001 | 0.087 | 3.020 |
+| wall_sharp | 0.03 | 0.3 | - | 34 | 3.033 | 2.744 | 3.033 | 0.306 | 3.033 | 3.155 | 0.299 | -22.49 | +0.01 | -0.001 | 0.310 | 3.033 |
+| wall_sharp | 0.03 | 0.6 | - | 72 | 3.084 | 2.258 | 3.079 | 0.794 | 3.088 | 3.143 | 0.621 | -22.47 | -0.16 | +0.183 | 0.794 | 3.088 |
+| wall_sharp | 0.05 | 0.05 | - | 2 | 3.019 | 3.019 | 3.019 | 0.087 | 3.019 | 3.141 | 0.086 | -13.49 | +0.01 | -0.000 | 0.087 | 3.020 |
+| wall_sharp | 0.05 | 0.3 | - | 20 | 3.033 | 3.033 | 3.033 | 0.311 | 3.033 | 3.154 | 0.310 | -13.49 | +0.01 | +0.003 | 0.311 | 3.037 |
+| wall_sharp | 0.05 | 0.6 | - | 54 | 3.071 | 3.104 | 3.072 | 0.829 | 3.073 | 3.208 | 0.754 | -13.46 | -0.07 | +0.234 | 0.829 | 3.303 |
+| stairs | 0.03 | 0.3 | missing | 0 | 0.309 | 0.309 | 0.309 | 0.309 | 0.309 | 0.314 | 0.314 | +0.02 | +0.02 | +0.000 | 0.312 | 0.312 |
+| pillars | 0.03 | 0.3 | missing | 0 | 0.307 | 0.307 | 0.307 | 0.307 | 0.307 | 0.311 | 0.311 | -0.09 | -0.09 | -0.000 | 0.311 | 0.311 |
+| doe | 0.03 | 0.3 | missing | 0 | 0.311 | 0.311 | 0.311 | 0.311 | 0.311 | 0.308 | 0.308 | -0.03 | -0.03 | +0.001 | 0.312 | 0.312 |
+| wall | 0.03 | 0.3 | missing | 0 | 0.304 | 0.304 | 0.304 | 0.304 | 0.304 | 0.311 | 0.311 | -0.02 | -0.02 | -0.002 | 0.313 | 0.313 |
+| wall_sharp | 0.03 | 0.3 | missing | 36 | 3.029 | 2.698 | 3.029 | 0.307 | 3.029 | 3.148 | 0.307 | -22.45 | +0.05 | +0.001 | 0.310 | 3.029 |
+| stairs | 0.03 | 0.3 | shifted | 0 | 0.310 | 0.310 | 0.310 | 0.314 | 0.310 | 0.315 | 0.315 | +0.00 | +0.00 | +0.005 | 0.315 | 0.314 |
+| pillars | 0.03 | 0.3 | shifted | 0 | 0.306 | 0.306 | 0.306 | 0.314 | 0.306 | 0.311 | 0.365 | -0.06 | -0.07 | +0.012 | 0.318 | 0.318 |
+| doe | 0.03 | 0.3 | shifted | 0 | 0.307 | 0.307 | 0.307 | 0.325 | 0.307 | 0.304 | 0.322 | +0.04 | +0.05 | +0.030 | 0.331 | 0.331 |
+| wall | 0.03 | 0.3 | shifted | 0 | 0.307 | 0.307 | 0.307 | 0.315 | 0.307 | 0.297 | 0.393 | +0.02 | +0.02 | +0.011 | 0.318 | 0.317 |
+| wall_sharp | 0.03 | 0.3 | shifted | 35 | 3.034 | 2.794 | 3.034 | 0.322 | 3.034 | 3.133 | 0.294 | -22.49 | +0.01 | +0.022 | 0.326 | 3.034 |
+
+Runtime per tile (mean, ms): fast2d 6.7, ls 4.3, ls_congruent 4.4, temporal 0.7, temporal_reanchor 1.0.
+
+Criterion of K11-T on the synthetic data (the real-data part — in-situ series with `keep_raw = all` and an ex-situ reference, developed structures in air — is still open):
+
+- temporal never worse than fast2d: **no**
+- temporal clearly better at walls (dn >= 0.03): **yes**
+- temporal without drift above the noise: **yes**
+- re-anchored temporal recovers from a bad layer: **no**
+- least squares (congruent) better than fast2d: **no**
+
+The defaults stay unchanged (`fast2d`; a single result stays wrapped) until the real-data part is done and the maintainer decides O5.
+
+<!-- /K11-T results -->
+
+### K11-T findings, synthetic part (2026-12-03)
+
+- **In-situ with SZ2080 (Δn = 0.012) all methods agree** up to noise 0.3 rad: no 2π ambiguity, as expected (§"K11-T"
+  rationale). Spatial unwrapping (`fast2d`) is sufficient there.
+- **Sharp walls (`wall_sharp`, Δn ≥ 0.03):** the edge exceeds π per pixel; `fast2d` and least squares lose the step
+  (13–22 µm height error, ≈ 3 rad RMS), `temporal` keeps it (error at the noise level). This is the case the temporal
+  method is for.
+- **High noise (0.6 rad):** `temporal` is worse than `fast2d` (≈ 0.78 vs. 0.60 rad): noisy increments near ±π add
+  2π errors that accumulate (drift ≈ 0.2 rad over 31 layers). So "never worse than `fast2d`" does not hold.
+- **Missing or mis-registered layer:** with 0.5 µm layers one missing capture changes the phase by ≤ 0.3 rad, so
+  `temporal` loses nothing; a 3 px shift adds a small transient error that does not persist.
+- **Re-anchoring on `fast2d` is not safe:** every N layers it copies the spatial result, so at an aliased wall it
+  brings the spatial error back (`temporal re-anchor` ≈ `fast2d` for `wall_sharp`). A re-anchor needs a guard (only
+  where spatial and temporal agree, or per region) — follow-up K29.
+- **Least squares** is never better than `fast2d` on these sequences; congruent LS fails badly at steps with noise.
+- **Verdict on the criterion (synthetic only):** `temporal` may not become the general default (fails at high noise
+  and needs a guarded re-anchor); it is the method of choice for tall / steep structures with a higher Δn. Least
+  squares does not become a default. The real-data part and the decision O5 stay open.
+

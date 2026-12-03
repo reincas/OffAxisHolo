@@ -10,7 +10,8 @@ Product interface (K6, K15): ``reconstruct_frames`` (one measurement) and
 return a ``ReconstructionResult`` (contract 1.0; ``to_message`` /
 ``from_message``). Helpers: ``calibrate_order`` / ``OrderCalibration``,
 ``BackgroundModel``, ``SelectionPolicy``, ``reference_mask`` (K19),
-``reference_quality`` (K8), ``unwrap`` / ``TemporalUnwrapper``,
+``reference_quality`` (K8), ``unwrap`` / ``TemporalUnwrapper``, one tile
+``unwrap_tile`` / ``TileUnwrap`` / ``residue_count`` (K11),
 ``default_versions``, focus sweep ``focus_sweep`` / ``AutofocusConfig`` /
 ``sweep_range`` (K10), intermediate stages of one hologram
 ``demod_preview`` / ``DemodPreview`` (K23).
@@ -57,6 +58,9 @@ _LAZY = {
     "calibrate_order": ".calibration",
     "TemporalUnwrapper": ".unwrapping",
     "unwrap": ".unwrapping",
+    "unwrap_tile": ".unwrapping",
+    "TileUnwrap": ".unwrapping",
+    "residue_count": ".unwrapping",
     "DemodPreview": ".preview",
     "demod_preview": ".preview",
 }
