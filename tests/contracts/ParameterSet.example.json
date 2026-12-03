@@ -1,6 +1,6 @@
 {
   "message_type": "ParameterSet",
-  "schema_version": "0.1",
+  "schema_version": "0.2",
   "parameter_set_id": "zeiss63x-insitu-v1",
   "name": "Zeiss 63x in-situ (SZ2080)",
   "description": "Provisional 63x set; z = -2.6 um at n = 1.0 until the focus study K10.",
@@ -49,5 +49,9 @@
   "wavelength_um": 0.674994,
   "n_surround": 1.508,
   "optical_margin_um": 2.0,
-  "min_reference_fraction": 0.05
+  "min_reference_fraction": 0.05,
+  "frame_consistency": {
+    "on_violation": "fail",
+    "stage_tolerance_um": 0.2
+  }
 }
