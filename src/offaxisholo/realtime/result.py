@@ -33,6 +33,7 @@ from typing import Any
 
 import numpy as np
 
+from .. import backend
 from .quality import median_metric, reference_quality
 from .selection import threshold_reason
 
@@ -49,6 +50,7 @@ _BUFFER_DTYPES = {
     "phase_rad": np.dtype("<f4"),
     "intensity_rel": np.dtype("<f4"),
     "field": np.dtype("<c8"),
+    "stability": np.dtype("<f4"),
 }
 # Quality keys of decision D13 that every result carries. Without a reference
 # mask the kernel aligns on the whole field, so the reference fraction is 0 and
@@ -177,6 +179,11 @@ class ReconstructionResult:
     field : numpy.ndarray or None, optional
         Compensated (and propagated) complex field, complex64; only when
         requested, because it doubles the message size.
+    stability : numpy.ndarray or None, optional
+        Pixel-wise phase stability |<U>| / <|U|> of the averaged frames in the
+        hologram plane (crop grid, same shape), float32 in [0, 1]; only when
+        requested (output ``"stability"``, K24). 1 = the same phase in every
+        frame, near 0 = random phase (speckle, moving resin).
     frames : list of FrameRecord, optional
         One record per object frame (filled by the entry points, K6).
     quality : dict, optional
@@ -210,6 +217,7 @@ class ReconstructionResult:
     config_hash: str
     parameter_set_id: str = ""
     field: np.ndarray | None = None
+    stability: np.ndarray | None = None
     frames: list[FrameRecord] = dc_field(default_factory=list)
     quality: dict[str, Any] = dc_field(default_factory=dict)
     timings_s: dict[str, float] = dc_field(default_factory=dict)
@@ -237,6 +245,13 @@ class ReconstructionResult:
             if self.field.shape != self.phase_rad.shape:
                 raise ValueError(
                     f"field shape {self.field.shape} != phase shape "
+                    f"{self.phase_rad.shape}."
+                )
+        if self.stability is not None:
+            self.stability = np.ascontiguousarray(self.stability, dtype=np.float32)
+            if self.stability.shape != self.phase_rad.shape:
+                raise ValueError(
+                    f"stability shape {self.stability.shape} != phase shape "
                     f"{self.phase_rad.shape}."
                 )
         dy, dx = self.pixel_um
@@ -280,6 +295,7 @@ class ReconstructionResult:
         pipeline,
         *,
         include_field: bool = False,
+        include_stability: bool = False,
         frames: list[FrameRecord] | None = None,
         timings_s: dict[str, float] | None = None,
         versions: dict[str, Any] | None = None,
@@ -301,6 +317,9 @@ class ReconstructionResult:
             The pipeline that produced ``result`` (configuration, counters).
         include_field : bool, optional
             Also store the complex field.
+        include_stability : bool, optional
+            Also store the stability map (``pipeline.stability_map()``; needs
+            ``OffAxisPipeline(stability=True)``, K24).
         frames : list of FrameRecord, optional
             Per-frame records. When not given, one record per frame is built
             from the pipeline's frame metrics (``config.metrics.enabled``,
@@ -411,6 +430,11 @@ class ReconstructionResult:
             phase_rad=host["phase"],
             intensity_rel=host["intensity"],
             field=host.get("field"),
+            stability=(
+                backend.to_numpy(pipeline.stability_map())
+                if include_stability
+                else None
+            ),
             pixel_um=(dy * 1e6, dx * 1e6),
             z_um=float(result.z) * 1e6,
             wavelength_um=config.dhm.wavelength_m * 1e6,
@@ -443,11 +467,13 @@ class ReconstructionResult:
             ``shape`` and ``byte_order`` of every buffer in order.
         buffers : list of (str, numpy.ndarray)
             C-contiguous little-endian arrays: ``phase_rad``, ``intensity_rel``
-            and, if present, ``field``.
+            and, if present, ``field`` and ``stability``.
         """
         arrays = [("phase_rad", self.phase_rad), ("intensity_rel", self.intensity_rel)]
         if self.field is not None:
             arrays.append(("field", self.field))
+        if self.stability is not None:
+            arrays.append(("stability", self.stability))
         buffers = []
         descriptors = []
         for name, array in arrays:
@@ -560,6 +586,7 @@ class ReconstructionResult:
             phase_rad=arrays["phase_rad"],
             intensity_rel=arrays["intensity_rel"],
             field=arrays.get("field"),
+            stability=arrays.get("stability"),
             pixel_um=tuple(header["pixel_um"]),
             z_um=header["z_um"],
             wavelength_um=header["wavelength_um"],
