@@ -42,6 +42,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .. import backend
+from ..progress import Progress
 from ..reconstruction import fieldops
 from ..reconstruction.numericalPropagation import (
     border_mean,
@@ -766,7 +767,9 @@ class OffAxisPipeline:
             raise ValueError(f"propagation_index must be positive, got {n}.")
         return n
 
-    def results(self, z_list=None, propagation_index=None) -> list[RealtimeResult]:
+    def results(
+        self, z_list=None, propagation_index=None, *, progress=None, cancel=None
+    ) -> list[RealtimeResult]:
         """
         Results for several propagation distances (default: config z). One FFT
         of the compensated field is shared by all distances; z = 0 is the
@@ -780,7 +783,12 @@ class OffAxisPipeline:
             Refractive index of the medium that belongs to these distances
             (G4: a z always comes with its index); default
             ``propagation.n_medium``. Stored in ``meta["propagation_index"]``.
+        progress : callable, optional
+            ``progress(fraction, message)`` after every distance (K27).
+        cancel : CancelToken, threading.Event or callable, optional
+            Checked before every distance; raises ``OperationCancelled``.
         """
+        report = Progress(progress, cancel)
         z_list = self.config.propagation.z_m if z_list is None else tuple(z_list)
         if not z_list:
             z_list = (0.0,)
@@ -790,10 +798,10 @@ class OffAxisPipeline:
         E = self.compensated_field()
         t = timer.lap("compensation", t)
         meta = dict(self._metadata(), propagation_index=n_medium)
-        out = [
-            RealtimeResult(field=field_z, z=z, meta=dict(meta, z=z))
-            for z, field_z in self._propagate(E, z_list, n_medium)
-        ]
+        out = []
+        fields = self._propagate(E, z_list, n_medium)
+        for z, field_z in report.items(fields, len(z_list), "propagation"):
+            out.append(RealtimeResult(field=field_z, z=z, meta=dict(meta, z=z)))
         timer.lap("propagation", t)
         return out
 
@@ -808,7 +816,9 @@ class OffAxisPipeline:
             z = configured[0] if configured else 0.0
         return self.results((z,), propagation_index)[0]
 
-    def focus_sweep(self, z_um, *, roi=None, propagation_index=None):
+    def focus_sweep(
+        self, z_um, *, roi=None, propagation_index=None, progress=None, cancel=None
+    ):
         """Sharpness of the compensated field over a list of distances (K10).
 
         One FFT of the compensated field, one (uncached) transfer function
@@ -824,6 +834,8 @@ class OffAxisPipeline:
         propagation_index : float, optional
             Index that belongs to the distances; default
             ``propagation.n_medium``.
+        progress, cancel : optional
+            Progress callback and cancel token, per distance (K27).
 
         Returns
         -------
@@ -841,9 +853,11 @@ class OffAxisPipeline:
             weight = self.xp.asarray(region, dtype=self.rdtype)
         E = self.compensated_field()
         z_m = [float(z) * 1e-6 for z in z_um]
+        report = Progress(progress, cancel)
+        fields = self._propagate(E, z_m, n_medium, cache=False)
         values = [
             float(amplitude_cv(self.xp, field_z, weight))
-            for _, field_z in self._propagate(E, z_m, n_medium, cache=False)
+            for _, field_z in report.items(fields, len(z_m), "focus sweep")
         ]
         return FocusSweep.from_values(z_um, values, propagation_index=n_medium)
 

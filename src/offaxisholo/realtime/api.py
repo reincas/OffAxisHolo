@@ -38,6 +38,7 @@ from __future__ import annotations
 from collections import deque
 from dataclasses import replace
 
+from ..progress import Progress
 from .background import BackgroundModel
 from .config import RealtimeConfig
 from .core import OffAxisPipeline
@@ -331,6 +332,8 @@ def reconstruct_frames(
     min_reference_fraction: float | None = None,
     propagation_index: float | None = None,
     autofocus: AutofocusConfig | None = None,
+    progress=None,
+    cancel=None,
 ) -> ReconstructionResult:
     """Reconstruct one measurement from its object and background frames.
 
@@ -371,11 +374,18 @@ def reconstruct_frames(
         ``config.propagation.n_medium``.
     autofocus : AutofocusConfig, optional
         Report a focus-sweep estimate in ``quality`` (never applied, K10).
+    progress : callable, optional
+        ``progress(fraction, message)`` per frame (K27); the result step is
+        the last 10 %.
+    cancel : CancelToken, threading.Event or callable, optional
+        Checked between frames; a cancelled call raises
+        ``offaxisholo.progress.OperationCancelled`` and returns nothing.
 
     Returns
     -------
     ReconstructionResult
     """
+    report = Progress(progress, cancel)
     frames = list(frames)
     if not frames:
         raise ValueError("At least one object frame is required.")
@@ -403,6 +413,9 @@ def reconstruct_frames(
         session.use_background(background)
     else:
         session.set_background(background)
-    for index, frame in enumerate(frames):
+    pushing = report.sub(0.0, 0.9)
+    for index, frame in enumerate(pushing.items(frames, len(frames), "frames")):
         session.push(frame, None if frame_info is None else frame_info[index])
-    return session.result(z, propagation_index=propagation_index)
+    result = session.result(z, propagation_index=propagation_index)
+    report.report(1.0, "result")
+    return result
