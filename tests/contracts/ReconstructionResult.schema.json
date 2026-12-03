@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.dhmconnect.invalid/ReconstructionResult.schema.json",
   "title": "ReconstructionResult",
-  "description": "Product of one hologram stack from offaxisholo (draft 0.3 of 2026-11-16 plus the DL-A3 decisions: intensity_rel, propagation_index, pixel_um [y, x], parameter_set_id, D13 quality keys). Buffers: phase_rad (float32, wrapped), intensity_rel (float32, I_object / I_background, dimensionless, 1.0 = empty substrate), field (complex64, only on request).",
+  "description": "Product of one hologram stack from offaxisholo (draft 0.3 of 2026-11-16 plus the DL-A3 decisions: intensity_rel, propagation_index, pixel_um [y, x], parameter_set_id, D13 quality keys). Buffers: phase_rad (float32, wrapped), intensity_rel (float32, I_object / I_background, dimensionless, 1.0 = empty substrate), field (complex64, only on request), stability (float32, |<U>| / <|U|> per pixel of the piston-aligned fields, in [0, 1], only on request with the recipe output \"stability\", offaxisholo K24).",
   "x-schema-version": "1.0",
   "type": "object",
   "properties": {

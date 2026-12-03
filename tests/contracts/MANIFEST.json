@@ -1,7 +1,7 @@
 {
   "source": "dhmconnect.schemas",
   "dhmconnect_version": "0.1.0.dev0",
-  "dhmconnect_commit": "61219fc",
+  "dhmconnect_commit": "c83927c",
   "schema_versions": {
     "ReconstructionResult": "1.0",
     "FrameRecord": "1.0",
@@ -12,7 +12,7 @@
     "FrameRecord.example.json": "b06e7f6bbacc7abeba803e3383036bc72d1c1ce35543e2fae0662a32b325c557",
     "ParameterSet.example.json": "5eba2651bcb5213abc1217decf6a2e18405cdce125e605ab2d197e0cc2debcd7",
     "common.schema.json": "6725fad9abdacd4e53fcaa09bbd831d76558f68ecd77e1f8ecd5969ade417729",
-    "ReconstructionResult.schema.json": "f88fb81844df7548a116b5bf9646cef9603117bd561ad1559c775a21c7b6dc5d",
+    "ReconstructionResult.schema.json": "88daebe20ca88353149c2321d67c301cdf34be35c4e7fc1634c090cbf54aca2a",
     "FrameRecord.schema.json": "580a5914fff85b35128a56bb58b24706de1a8e8faafd357e8bcbefba09a95f08",
     "ParameterSet.schema.json": "10c4cff5804fc4012926d0bf32210075532178b61d512ac4c186a7263616dd2c"
   }
