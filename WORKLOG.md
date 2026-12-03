@@ -627,3 +627,13 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** full `python -m pytest` (OffAxisHolo, CPU): 350 passed, 14 skipped; doctest of `progress.py`; replay tests 10 passed after the last addition.
 - **Commits:** `b514b92` feat(progress): progress and cancel in long offline calls [K27], `ae04650` feat(pipeline): injectable dialogs and progress in the batch pipeline [K27], `eeef7f2` test(progress): check progress, cancel and injected dialogs [K27], `47ad8eb` docs(progress): describe progress, cancel and the dialog hook [K27], plus this docs(todo) commit.
 - **Follow-ups:** `HologramProcessor.run` (golden reference) stays one step without inner progress. No operation change for the operator (defaults unchanged).
+
+### 2026-12-03 12:56 CET — [P15] Zernike decomposition and radial PSD
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/analysis/__init__.py`, `wavefront.py`, `spectral.py` (new): `zernike_decompose`, `ZernikeFit`, `zernike_map`, `noll_to_nm`, `NOLL_NAMES`, `radial_psd`.
+  - `tests/test_analysis.py` (new): 9 tests (1 skipped without MIRA; passes with MIRA on the path). `tests/test_import_hygiene.py`: `offaxisholo.analysis` light.
+  - `CLAUDE.md`. `TODO.md`: P15 to Done. `WORKLOG.md`: this entry. MIRA `TODO.md`: signatures noted at MI-74 / MI-75.
+- **Tests:** targeted: `tests/test_analysis.py`, `tests/test_import_hygiene.py` 31 passed, 1 skipped; PSD agreement with `mira.noise.radial_psd` 1 passed with MIRA on the path.
+- **Commits:** `0af7e75` feat(analysis): Zernike decomposition and radial PSD as pure functions [P15], `abbe130` test(analysis): recover known Zernike coefficients and PSD properties [P15], `f9facbd` docs(analysis): describe the Zernike and PSD functions [P15], plus this docs(todo) commit.
+- **Follow-ups:** the legacy script `attic/legacy_tests/test_zernike.py` was not available locally, so it was not reviewed. With the default aperture (centroid, farthest valid pixel) coefficients refer to that disc; pass `center` / `radius` for a fixed structure disc (MIRA maps the structure onto the unit disc).
