@@ -602,3 +602,14 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** full `python -m pytest` (OffAxisHolo, CPU): 336 passed, 14 skipped (incl. golden, hygiene, contract tests).
 - **Commits:** `6f7fed8` feat(realtime): pixel-wise stability map in the accumulators [K24], `da3b1fb` feat(realtime): stability map as optional output of a result [K24], `9412295` test(realtime): check the stability map against known phase noise [K24], `db34d8c` docs(realtime): describe the stability map [K24], plus this docs(todo) commit.
 - **Follow-ups:** the map is computed in the hologram plane (crop grid) before compensation and propagation, i.e. it describes the frame-to-frame phase stability of the object field; the buffer name is to be added to the contract description in DHMConnect (DL-A3c) and re-vendored. GUI panel: L12.
+
+### 2026-12-03 11:39 CET — [K25] Point probes with circular statistics
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/realtime/probes.py` (new): `sample_complex` (bilinear, complex; optional corner magnitude), `circular_stats`, `sliding_circular_mean`, `probe_series`, `ProbeStats` (`summary()`), `CANCEL_RATIO` = 0.1.
+  - `src/offaxisholo/realtime/__init__.py`: lazy exports `probe_series`, `ProbeStats`. `tests/test_import_hygiene.py`: probes in `LIGHT_MODULES`.
+  - `tests/realtime/test_probes.py` (new): 8 tests. `CLAUDE.md`.
+  - `TODO.md`: K25 to Done. `WORKLOG.md`: this entry.
+- **Tests:** targeted: `tests/realtime/test_probes.py`, `tests/test_import_hygiene.py` 30 passed.
+- **Commits:** `0fb0a26` feat(realtime): point probes with circular statistics [K25], `2b7e364` test(realtime): check point probes on fields of known drift [K25], `aaeb15c` docs(realtime): describe the point probes [K25], plus this docs(todo) commit.
+- **Follow-ups:** the cancellation test follows the colleague's rule on the interpolation corners (a uniform drift over many turns is not cancellation); template tracking of moving points is not part of it (fixed points). GUI plot: L12/L13.
