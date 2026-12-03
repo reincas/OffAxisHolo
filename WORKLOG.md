@@ -564,3 +564,15 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** `python -m pytest -W "error:.*K26:DeprecationWarning"` (Python 3.14 venv, NumPy backend): 310 passed, 14 skipped (GPU), no use of an old name left; `test_offline_golden.py` passes unchanged; ruff and black clean.
 - **Commits:** `0c3161f` feat(config): add UI metadata and unit names to the configurations [K26], `c10c2fb` docs(config): document the unit names and UI metadata [K26], plus this docs(todo) commit on `feat/k26-ui-metadata`.
 - **Follow-ups:** K28 (DHMConnect and MIRA tests still use `wavelength=` / `pixel_pitch=` and only warn; removal of the aliases is a maintainer decision). The limits in the metadata are the validated ranges; real working ranges for the GUI (e.g. eps_rel, z) are not measured yet.
+
+### 2026-12-03 11:22 CET — [K13] N-study on replayed captures
+- **Status:** partial (tool done; evaluation on real captures waits for captures with `keep_raw = all`)
+- **Changes:**
+  - `tools/noise_vs_n.py`: replay mode `--experiment … --capture … --background-capture … --config …` (frames through the K12 reader); `noise_table()` (subsets 1, 2, 4, … N × policies `all`, `robust`, `best_half`, optional `threshold`), `subset_sizes()`, `selection_policies()`, `reference_region()`, `format_noise_table()`, optional MIRA column (`mira.noise.reference_noise`, plane removed); `main(argv)`. Synthetic and folder modes unchanged.
+  - `tests/realtime/test_noise_study.py` (new): 4 tests. `tests/realtime/test_replay_experiment.py`: N-study command line on the synthetic experiment file.
+  - `CLAUDE.md`: commands list.
+  - `TODO.md`: K13 to In Progress with the remaining gap. `WORKLOG.md`: this entry.
+  - `_system/LAB_PC_CHECKS.md`, `.de.md` (outside Git): part C row K13 with the command; `_system/OPERATION_CHANGES.md`, `.de.md`: entry K13.
+- **Tests:** targeted: `tests/realtime/test_noise_study.py`, `test_replay_experiment.py`, `tests/test_import_hygiene.py`, `tests/test_offline_golden.py` 43 passed; the noise tests also with MIRA on the path (kernel and MIRA noise agree to 1e-6). Synthetic mode run once by hand (unchanged output format).
+- **Commits:** `8f314c1` feat(tools): noise against frame count per selection policy on replay [K13], `00dda51` test(tools): check the N-study on synthetic stacks and a replayed capture [K13], `a58b859` docs(tools): name the replay mode of the N-study [K13], plus this docs(todo) commit.
+- **Follow-ups:** real-data evaluation (part C of the lab checks) gives the input for O3; K13 stays In Progress until then.
