@@ -37,7 +37,7 @@ python -m pytest -m gpu               # GPU tests, only on a machine with CUDA (
 python tests/benchmark_backend.py 1024 2048      # single-step timings of the offline library
 python tests/benchmark_realtime.py 1024 2048     # realtime kernel throughput and stage timings
 python tools/compare_unwrapping.py    # unwrapping comparison report
-python tools/noise_vs_n.py            # phase noise against the number of frames (C14)
+python tools/noise_vs_n.py            # phase noise against the number of frames (C14); --experiment: per selection policy from a replayed capture (K13)
 black . && ruff check --fix .         # formatting and linting (line length 88)
 ```
 
