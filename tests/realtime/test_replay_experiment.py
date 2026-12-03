@@ -262,3 +262,31 @@ def test_noise_study_replays_a_capture(synthetic, tmp_path, capsys):
         for n in ("1", "2", "3")
         for policy in ("all", "robust", "best_half")
     ]
+
+
+def test_replay_reports_progress_and_cancels(synthetic):
+    """K27: progress per capture, cancel between captures and frames."""
+    from offaxisholo.progress import CancelToken, OperationCancelled
+
+    path, archive, _, _ = synthetic
+    seen = []
+    _tool().replay(
+        path.parent,
+        _config(),
+        background_capture="0000",
+        raw_root=archive,
+        progress=lambda f, m: seen.append((f, m)),
+    )
+    fractions = [f for f, _ in seen]
+    assert fractions == sorted(fractions) and fractions[-1] == 1.0
+    assert any(m.startswith("capture 0002") for _, m in seen)
+    token = CancelToken()
+    token.cancel()
+    with pytest.raises(OperationCancelled):
+        _tool().replay(
+            path.parent,
+            _config(),
+            background_capture="0000",
+            raw_root=archive,
+            cancel=token,
+        )
