@@ -228,3 +228,37 @@ def test_replay_command_line(synthetic, tmp_path, capsys):
     assert json.loads((out / "0001.json").read_text())["message_type"] == (
         "ReconstructionResult"
     )
+
+
+def test_noise_study_replays_a_capture(synthetic, tmp_path, capsys):
+    """K13: the N-study reads the frames of a capture through the replay reader."""
+    path, archive, _, _ = synthetic
+    config_file = tmp_path / "config.json"
+    config_file.write_text(json.dumps(_config().to_dict()), encoding="utf-8")
+    spec = importlib.util.spec_from_file_location(
+        "noise_vs_n", ROOT / "tools" / "noise_vs_n.py"
+    )
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    tool.main(
+        [
+            "--experiment",
+            str(path),
+            "--capture",
+            "0002",
+            "--background-capture",
+            "0000",
+            "--config",
+            str(config_file),
+            "--raw-root",
+            str(archive),
+        ]
+    )
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].startswith("capture 0002") and "border_ring" in lines[0]
+    rows = [line.split() for line in lines[2:]]
+    assert [(r[0], r[1]) for r in rows] == [
+        (n, policy)
+        for n in ("1", "2", "3")
+        for policy in ("all", "robust", "best_half")
+    ]
