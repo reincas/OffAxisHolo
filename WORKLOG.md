@@ -589,3 +589,16 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** targeted: `tests/realtime` + `tests/test_import_hygiene.py` + `tests/test_offline_golden.py` 296 passed, 8 skipped (before the last lint fixes); after them the unwrapping tests, the tool tests and the hygiene test 38 passed. Study run: 55 sequences in ≈ 30 s (CPU, 128 × 128 px).
 - **Commits:** `b1bd196` feat(realtime): unwrap one tile with quality data, re-anchor temporal [K11], `b859255` test(realtime): check tile unwrapping and temporal re-anchoring [K11], `2beb210` feat(tools): run the test plan K11-T on synthetic layer sequences [K11], `f684691` docs(unwrapping): record the synthetic K11-T results and findings [K11], plus this docs(todo) commit.
 - **Follow-ups:** K29 (guarded re-anchor). Criterion on synthetic data: temporal not a general default (worse at 0.6 rad noise), but the method for steep walls with Δn ≥ 0.03; least squares not a default. Decision O5 stays with the maintainer after the real-data part. MIRA's stitching (MI-40) has its own per-tile unwrapping; `unwrap_tile` can replace it later (no change in MIRA now).
+
+### 2026-12-03 11:36 CET — [K24] Pixel-wise stability map of a frame stack
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/realtime/accumulators.py`: `track_magnitude` for `BlockAccumulator`, `SlidingAccumulator`, `EMAAccumulator`; `mean_magnitude()`, `stability()`; `make_accumulator(..., track_magnitude)`.
+  - `src/offaxisholo/realtime/core.py`: `OffAxisPipeline(stability=)`, `stability_map()`.
+  - `src/offaxisholo/realtime/result.py`: `ReconstructionResult.stability` (float32), buffer `stability`, `from_realtime(include_stability=)`.
+  - `src/offaxisholo/realtime/api.py`: output `"stability"` (session and `reconstruct_frames`).
+  - `tests/realtime/test_stability_map.py` (new): 8 tests. `CLAUDE.md`.
+  - `TODO.md`: K24 to Done. `WORKLOG.md`: this entry. DHMConnect `TODO.md`: new DL-A3c (contract description of the buffer).
+- **Tests:** full `python -m pytest` (OffAxisHolo, CPU): 336 passed, 14 skipped (incl. golden, hygiene, contract tests).
+- **Commits:** `6f7fed8` feat(realtime): pixel-wise stability map in the accumulators [K24], `da3b1fb` feat(realtime): stability map as optional output of a result [K24], `9412295` test(realtime): check the stability map against known phase noise [K24], `db34d8c` docs(realtime): describe the stability map [K24], plus this docs(todo) commit.
+- **Follow-ups:** the map is computed in the hologram plane (crop grid) before compensation and propagation, i.e. it describes the frame-to-frame phase stability of the object field; the buffer name is to be added to the contract description in DHMConnect (DL-A3c) and re-vendored. GUI panel: L12.

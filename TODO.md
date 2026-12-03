@@ -272,15 +272,6 @@ wish list in its `todo.txt`).
   - Repository created by the maintainer on 2026-12-02: `https://github.com/hannesrobben/nfqt`, cloned to
     `Code/nfqt` (base branch `main`, so far only LICENSE and README); the skeleton is built when L10 starts.
 
-- [ ] K24: Pixel-wise stability map of a frame stack (review of 2026-12-02, P2) [phase: 6]
-  - Priority: medium
-  - Size: S
-  - Depends on: –
-  - Done when: the accumulator optionally returns `stability = |⟨U⟩| / ⟨|U|⟩` per pixel after the per-frame phase
-    alignment (1 = stable, 0 = random phase); it is part of the result only when requested; tests with synthetic
-    stacks of known phase noise check the expected value; template: the colleague's `FourierAverage`
-    (`Code/Output_Software/60_Physik_Vergleich.md` P2).
-
 - [ ] K25: Point probes with circular statistics (review of 2026-12-02, P4) [phase: 6]
   - Priority: low
   - Size: M
@@ -582,6 +573,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Done
 
+- [x] K24: Pixel-wise stability map of a frame stack — 2026-12-03 — accumulators with `track_magnitude` give |⟨U⟩| / ⟨|U|⟩ per pixel (block / sliding / EMA, gate weights respected); `OffAxisPipeline(stability=True).stability_map()`, output `"stability"` → `ReconstructionResult.stability` and optional buffer `stability`; tests with known Gaussian phase noise (exp(−σ²/2)) — commits: `6f7fed8`, `da3b1fb`, `9412295`, `db34d8c`.
 - [x] K11: Unwrapping per tile and test plan K11-T (O5) — 2026-12-03 — `realtime.unwrapping.unwrap_tile` (fast2d / least squares plain or congruent / none, residue count, consistency flag, valid mask) and optional re-anchoring of `TemporalUnwrapper` (every N updates or on a mismatch); synthetic part of K11-T run with `tools/unwrapping_k11t.py`: temporal keeps sharp walls that alias spatially, is worse at 0.6 rad noise, re-anchoring on fast2d is unsafe (K29), least squares never better; defaults unchanged, real data and O5 open — commits: `b1bd196`, `b859255`, `2beb210`, `f684691`.
 - [x] K26: UI metadata and units in the configuration classes (GUI-E4) — 2026-12-02 — `offaxisholo.ui_meta` (`ui_field`, `field_ui`, keys of nanofactorysystem T186) on every field of `DHMConfig`, `DemodConfig`, `CompensationConfig`, `AveragingConfig`, `PropagationConfig`, `MetricsConfig`, `RealtimeConfig`, `AutofocusConfig`, `SelectionPolicy` (parameter sets are plain dicts of the vendored contract, K9, so there is no class to annotate); `z` → `z_m`, `wavelength` → `wavelength_m`, `pixel_pitch` → `pixel_pitch_m` with a deprecation path (keyword, `replace`, attribute, JSON key; BREAKING CHANGE: new JSON keys change every `config_hash`); no hidden constant needed promoting; `tests/realtime/test_ui_meta.py` checks the unit suffixes; golden unchanged — commits: `0c3161f`, `c10c2fb`.
 - [x] K23: Intermediate stages for the GUI (`demod_preview`) — 2026-12-02 — `offaxisholo.realtime.demod_preview` returns a `DemodPreview` (windowed hologram, centred log spectrum, sideband filter, cropped sideband, field raw / after piston / compensated / propagated, phase, intensity) taken from `OffAxisPipeline` itself; phase equals the kernel path within 1e-9 rad (the float32 `ReconstructionResult` of `reconstruct_frames` within its rounding, 1e-5 rad), golden unchanged, CPU without Qt — commits: `8307147`.
