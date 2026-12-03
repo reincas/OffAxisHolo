@@ -613,3 +613,17 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** targeted: `tests/realtime/test_probes.py`, `tests/test_import_hygiene.py` 30 passed.
 - **Commits:** `0fb0a26` feat(realtime): point probes with circular statistics [K25], `2b7e364` test(realtime): check point probes on fields of known drift [K25], `aaeb15c` docs(realtime): describe the point probes [K25], plus this docs(todo) commit.
 - **Follow-ups:** the cancellation test follows the colleague's rule on the interpolation corners (a uniform drift over many turns is not cancellation); template tracking of moving points is not part of it (fixed points). GUI plot: L12/L13.
+
+### 2026-12-03 12:53 CET — [K27] Progress and cancel callbacks in long offline calls
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/progress.py` (new): `Progress`, `CancelToken`, `OperationCancelled` (interface of nanofactorysystem T187).
+  - `src/offaxisholo/realtime/core.py`: `results(..., progress=, cancel=)`, `focus_sweep(..., progress=, cancel=)` (per distance).
+  - `src/offaxisholo/realtime/api.py`: `reconstruct_frames(..., progress=, cancel=)` (per frame, result as last 10 %).
+  - `tools/replay_experiment.py`: `replay(..., progress=, cancel=)` (per capture).
+  - `src/offaxisholo/pipeline/reconstruction_pipeline.py`: `dialogs=` (`ask_yes_no`, `ask_open_file`) instead of tkinter in the interactive branch (default `_TkDialogs` = the former dialogs), `BACKGROUND_FILETYPES`, `run_reconstruction(progress=, cancel=)`.
+  - `tests/test_progress_cancel.py` (new): 5 tests; `tests/realtime/test_replay_experiment.py`: replay progress / cancel. `CLAUDE.md`.
+  - `TODO.md`: K27 to Done. `WORKLOG.md`: this entry.
+- **Tests:** full `python -m pytest` (OffAxisHolo, CPU): 350 passed, 14 skipped; doctest of `progress.py`; replay tests 10 passed after the last addition.
+- **Commits:** `b514b92` feat(progress): progress and cancel in long offline calls [K27], `ae04650` feat(pipeline): injectable dialogs and progress in the batch pipeline [K27], `eeef7f2` test(progress): check progress, cancel and injected dialogs [K27], `47ad8eb` docs(progress): describe progress, cancel and the dialog hook [K27], plus this docs(todo) commit.
+- **Follow-ups:** `HologramProcessor.run` (golden reference) stays one step without inner progress. No operation change for the operator (defaults unchanged).
