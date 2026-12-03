@@ -3,7 +3,7 @@
   "$id": "https://schemas.dhmconnect.invalid/ParameterSet.schema.json",
   "title": "ParameterSet",
   "description": "Named, saveable reconstruction configuration (O11). Draft owned together with OffAxisHolo K9; config_hash = SHA-256 of the canonical JSON of camera, objective, reconstruction, phase_sign, wavelength_um, n_surround, optical_margin_um and min_reference_fraction (dhmconnect.schemas.parameter_set_hash).",
-  "x-schema-version": "0.2",
+  "x-schema-version": "0.3",
   "type": "object",
   "properties": {
     "message_type": {
@@ -12,7 +12,7 @@
     "schema_version": {
       "type": "string",
       "pattern": "^[0-9]+\\.[0-9]+$",
-      "description": "Version of this contract (major.minor). This file defines 0.2 (0.2: optional frame_consistency, DL-B15)."
+      "description": "Version of this contract (major.minor). This file defines 0.3 (0.2: optional frame_consistency, DL-B15; 0.3: optional group_postprocessing, DL-B9)."
     },
     "parameter_set_id": {
       "$ref": "common.schema.json#/$defs/id"
@@ -242,6 +242,46 @@
           "description": "Relative exposure difference still counted as equal (default 1e-6)."
         }
       }
+    },
+    "group_postprocessing": {
+      "type": "object",
+      "description": "Parameters of the group plug-in (MIRA mira.plugins.dhmconnect, DHMConnect DL-B9). Optional (0.3); not part of config_hash. The three thresholds have no default (MIRA M7, measured per objective in T104): without them a group returns its member list only, with a warning.",
+      "properties": {
+        "pose_tolerance_um": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Search radius of the registration and margin of the mosaic grid."
+        },
+        "min_confidence": {
+          "type": "number",
+          "description": "Registration confidence below which the stage position is kept."
+        },
+        "min_isotropy": {
+          "type": "number",
+          "description": "Minimum gradient isotropy of the registration."
+        },
+        "mode": {
+          "enum": [
+            "fusion",
+            "stitching"
+          ],
+          "description": "Force fusion or stitching; absent = decided from the GroupSpec."
+        },
+        "min_overlap_px": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Minimum overlap per axis (plug-in default 16)."
+        },
+        "include_field": {
+          "type": "boolean",
+          "description": "Put the complex field of the mosaic into the LayerProduct (N1: on request only)."
+        },
+        "config": {
+          "type": "object",
+          "description": "Further MosaicConfig fields of the plug-in."
+        }
+      },
+      "additionalProperties": false
     }
   },
   "required": [
