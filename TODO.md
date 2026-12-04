@@ -331,6 +331,17 @@ wish list in its `todo.txt`).
   - Done when: a PyInstaller build of the offline viewer (no live mode, no hardware) is documented with a test
     protocol (open a file, reconstruct, export) and the SHA-256 of the build; the uv environment stays the standard.
 
+- [ ] K30: Custom sideband filter in `demod_preview` (found during DHMConnect DL-B14) [phase: 6]
+  - Priority: low
+  - Size: S
+  - Depends on: K23
+  - Background: the GUI preview `preview.demod` (DHMConnect `docs/PREVIEW_COMMANDS.md` §2.2) lets an operator send
+    a drawn sideband filter (`filter_mask`, uint8, N x N, centred spectrum) instead of the circular filter. The
+    DHM service refuses it on the real engine (`capability_missing`) because `DemodConfig` has no custom mask.
+  - Done when: `demod_preview(..., filter_mask=)` (or a `DemodConfig` option) applies a given centred mask in place
+    of the circle / Tukey window for this call; a test shows that a mask equal to the circle reproduces the circle
+    result within 1e-9 rad; DHMConnect is told (todo there) to pass the mask through.
+
 ### Phase B — Package backlog (offline library; from `src/offaxisholo/ToDos.txt`)
 
 Each item keeps the offline behaviour unchanged unless the todo says otherwise; the golden test decides.
