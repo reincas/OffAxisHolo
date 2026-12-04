@@ -1,7 +1,16 @@
 import cmath
 import math
+import warnings
 
 from .. import backend
+
+#: Fraction of the field power outside the correctly sampled band (evanescent part
+#: plus band limitation) above which a propagation warns (P19).
+POWER_WARNING_FRACTION = 0.01
+
+
+class PropagationPowerWarning(RuntimeWarning):
+    """More field power than the limit lies outside the propagated band (P19)."""
 
 
 def angularSpectrum(
@@ -14,6 +23,7 @@ def angularSpectrum(
     n_medium=1.0,
     band_limit=True,
     padding=False,
+    power_warning=POWER_WARNING_FRACTION,
 ):
     """
     Numerical propagation of a complex field with the angular spectrum method (ASM).
@@ -105,6 +115,12 @@ def angularSpectrum(
     padding : bool
         Subtract the border mean (propagated analytically as plane wave) and
         zero pad the remaining field to double size (default False). See above.
+    power_warning : float or None
+        Warn (``PropagationPowerWarning``) when more than this fraction of the
+        field power lies where the transfer function is zero (evanescent waves or
+        outside the band limitation): such a field is not correctly sampled for
+        this distance (P19, default 1 %). None switches the check off. The
+        result is the same either way.
 
     Returns
     -------
@@ -151,7 +167,19 @@ def angularSpectrum(
         xp=xp,
         dtype=rdtype,
     )
-    propagated = apply_transfer_function(field, transfer)
+    xp_field = backend.get_namespace(field)
+    spectrum = xp_field.fft.fftn(field, axes=(-2, -1))
+    if power_warning is not None:
+        lost = float(power_outside_band(spectrum, transfer))
+        if lost > power_warning:
+            warnings.warn(
+                f"{100 * lost:.2f} % of the field power lies outside the propagated "
+                f"band at z = {z:.3g} m (limit {100 * power_warning:.2f} %): the "
+                "field is not correctly sampled for this distance.",
+                PropagationPowerWarning,
+                stacklevel=2,
+            )
+    propagated = xp_field.fft.ifftn(spectrum * transfer, axes=(-2, -1))
 
     if padding:
         propagated = crop_centered(propagated, (M, N))
@@ -223,6 +251,28 @@ def transfer_function(
         band = (xp.abs(FX) < fx_limit) & (xp.abs(FY) < fy_limit)
         transfer = xp.where(band, transfer, 0.0)
     return transfer
+
+
+def power_outside_band(spectrum, transfer):
+    """Fraction of the power of ``spectrum`` where ``transfer`` is zero (P19).
+
+    Parameters
+    ----------
+    spectrum : array
+        FFT of the field (same layout and shape as ``transfer``).
+    transfer : array
+        Transfer function of :func:`transfer_function`.
+
+    Returns
+    -------
+    0-d array
+        Power fraction in [0, 1] (0 for a zero field); a device scalar for CuPy.
+    """
+    xp = backend.get_namespace(spectrum)
+    power = xp.abs(spectrum) ** 2
+    total = xp.sum(power)
+    lost = xp.sum(xp.where(transfer == 0, power, 0.0))
+    return xp.where(total > 0, lost / xp.where(total > 0, total, 1.0), 0.0)
 
 
 def apply_transfer_function(field, transfer):
