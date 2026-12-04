@@ -37,6 +37,12 @@ gpu = [
 io = [
     "h5py>=3.10"
 ]
+# GUI of group L (decision G3: PySide6 + pyqtgraph); the core never imports it.
+# Both resolve on Python 3.14 (checked 2026-12-04, B3).
+gui = [
+    "PySide6>=6.10",
+    "pyqtgraph>=0.13.7"
+]
 dev = [
     "h5py>=3.10",
     "black",
