@@ -18,6 +18,14 @@ Runs on the CPU (NumPy) without Qt; all returned arrays are host (NumPy)
 arrays. Spectral images (``log_spectrum``, ``mask``, ``sideband``) are
 centred (``fftshift``) for display; ``order_px`` is the sideband centre in
 those centred coordinates as ``(y, x)``.
+
+``filter_mask`` (K30) replaces the circle or Tukey window of the configuration
+by a drawn filter for this call only: an ``(N, N)`` array on the centred
+spectrum grid (as ``DemodPreview.mask`` shows it), weights in [0, 1] (``uint8``
+masks with values above 1 are read as 0…255). Only its part inside the
+``n x n`` crop around the order is used. The background is demodulated with the
+same filter, so a custom filter needs raw background frames, not a stored
+``BackgroundModel``.
 """
 
 from __future__ import annotations
@@ -92,6 +100,26 @@ def _host(array):
     return np.asarray(backend.to_numpy(array))
 
 
+def _use_filter(pipe: OffAxisPipeline, filter_mask) -> None:
+    """Replace the sideband filter of ``pipe`` by a centred (N, N) weight mask."""
+    mask = np.asarray(filter_mask, dtype=float)
+    if mask.shape != (pipe.size, pipe.size):
+        raise ValueError(
+            f"filter_mask must be ({pipe.size}, {pipe.size}), not {mask.shape}."
+        )
+    if mask.max(initial=0.0) > 1.0:
+        mask = mask / 255.0  # uint8 weights 0...255
+    if not np.all((mask >= 0.0) & (mask <= 1.0)):
+        raise ValueError("filter_mask weights must lie in [0, 1].")
+    full = np.fft.ifftshift(mask)  # back to FFT order, as the kernel indexes it
+    window = full[np.ix_(_host(pipe._rows), _host(pipe._cols))]
+    if not window.any():
+        raise ValueError("filter_mask passes nothing inside the sideband crop.")
+    pipe._mask = None
+    pipe._sideband_window = pipe.xp.asarray(window, dtype=pipe.rdtype)
+    pipe._sideband_pixels = float((window * window).sum())
+
+
 def _filter_image(pipe: OffAxisPipeline) -> np.ndarray:
     """The sideband filter on the full (N, N) spectrum grid, centred."""
     if pipe._mask is not None:
@@ -112,6 +140,7 @@ def demod_preview(
     z: float | None = None,
     propagation_index: float | None = None,
     reference_mask=None,
+    filter_mask=None,
     xp=None,
 ) -> DemodPreview:
     """Reconstruct one hologram and return all intermediate stages.
@@ -134,15 +163,31 @@ def demod_preview(
     reference_mask : array_like of bool, optional
         A-priori reference mask on the reconstruction grid (as in
         ``reconstruct_frames``).
+    filter_mask : array_like, optional
+        Custom sideband filter (N, N) on the centred spectrum grid, weights in
+        [0, 1] (K30, see the module doc); needs raw background frames.
     xp : module, optional
         Array namespace; default from ``config.backend``.
 
     Returns
     -------
     DemodPreview
+
+    Raises
+    ------
+    ValueError
+        A ``filter_mask`` of another shape, with weights outside [0, 1], that
+        passes nothing inside the crop, or given with a stored background model.
     """
     averaging = replace(config.averaging, mode="block", n_obj=1)
     pipe = OffAxisPipeline(replace(config, averaging=averaging), xp=xp)
+    if filter_mask is not None:
+        if isinstance(background, BackgroundModel):
+            raise ValueError(
+                "A custom filter_mask needs the raw background frames, not a stored "
+                "BackgroundModel (its fields were demodulated with another filter)."
+            )
+        _use_filter(pipe, filter_mask)
     if reference_mask is not None:
         pipe.set_reference_mask(reference_mask)
     if isinstance(background, BackgroundModel):
