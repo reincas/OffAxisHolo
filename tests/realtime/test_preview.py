@@ -136,3 +136,49 @@ def test_preview_runs_without_qt_or_plotting_libraries():
         [sys.executable, "-c", code], capture_output=True, text=True, check=True
     )
     assert out.stdout.strip() == ""
+
+
+# ------------------------------------------------------------------ K30
+def test_a_filter_mask_equal_to_the_circle_gives_the_circle_result():
+    config, background, hologram = _config(), _background(), _hologram()
+    circle = demod_preview(hologram, background, config)
+    custom = demod_preview(hologram, background, config, filter_mask=circle.mask)
+    np.testing.assert_allclose(custom.phase, circle.phase, atol=1e-9)
+    np.testing.assert_allclose(custom.mask, circle.mask, atol=0)
+    as_uint8 = (circle.mask * 255).astype(np.uint8)  # GUI masks are 0...255
+    np.testing.assert_allclose(
+        demod_preview(hologram, background, config, filter_mask=as_uint8).phase,
+        circle.phase,
+        atol=1e-9,
+    )
+
+
+def test_a_smaller_filter_changes_the_result_and_is_shown():
+    config, background, hologram = _config(), _background(), _hologram()
+    circle = demod_preview(hologram, background, config)
+    yy, xx = np.indices(circle.mask.shape)
+    oy, ox = circle.order_px
+    small = ((yy - oy) ** 2 + (xx - ox) ** 2 <= 8**2).astype(float)
+    custom = demod_preview(hologram, background, config, filter_mask=small)
+    np.testing.assert_allclose(custom.mask, small)
+    assert np.max(np.abs(np.angle(np.exp(1j * (custom.phase - circle.phase))))) > 1e-3
+    assert config.demod.radius == 20  # the configuration is unchanged
+
+
+def test_bad_filter_masks_are_refused():
+    config, background, hologram = _config(), _background(), _hologram()
+    size = config.demod.size
+    with pytest.raises(ValueError, match="must be"):
+        demod_preview(hologram, background, config, filter_mask=np.ones((8, 8)))
+    with pytest.raises(ValueError, match="passes nothing"):
+        demod_preview(hologram, background, config, filter_mask=np.zeros((size, size)))
+    with pytest.raises(ValueError, match=r"\[0, 1\]"):
+        demod_preview(hologram, background, config, filter_mask=-np.ones((size, size)))
+    from offaxisholo.realtime import OffAxisPipeline as Pipe
+
+    pipe = Pipe(config)
+    pipe.set_background(background)
+    with pytest.raises(ValueError, match="raw background"):
+        demod_preview(
+            hologram, pipe.background_model(), config, filter_mask=np.ones((size, size))
+        )
