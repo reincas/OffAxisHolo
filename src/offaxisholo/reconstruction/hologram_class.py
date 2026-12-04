@@ -1,4 +1,5 @@
 import math
+import warnings
 from datetime import datetime
 from typing import Tuple
 
@@ -22,9 +23,9 @@ class Hologram(HologramCore):
     # other variables
     logger = None
     first_diffraction_order_pos: Tuple[float, float] | Tuple[int, int] = None
-    finished_reconstruction: bool = (
-        False  # flag for successful completed reconstruction
-    )
+    # True once calc_field() has run: reconstruct() then returns the cached field
+    # (unless force=True) and DHMPlotter skips the reconstruction (P9: needed, kept)
+    finished_reconstruction: bool = False
     required_dhm_keys = {"dcRadius", "name"}  # required parameters for this class
     # PROBLEM: #todo dcRadius is also called 'DC Radius' and name == obejctive name
 
@@ -96,10 +97,26 @@ class Hologram(HologramCore):
             )
         return self.reconstructed_field
 
-    # todo - how to deal with this? - remove??
     def set_full_reconstruction(
         self, re_field, propagated_field, phase_unwrapped, height_profile=None
     ):
+        """Set the results of a reconstruction from outside (deprecated, P9).
+
+        Nothing in the package calls it, and the attributes it sets
+        (``phase_reconstructed``, ``int_reconstructed``, ``propagated_*``,
+        ``phase_unwrapped``) are read nowhere; ``HologramProcessor`` keeps its own
+        results. It stays for old scripts and will be removed after a release.
+
+        .. deprecated::
+            Use :meth:`reconstruct` (and ``HologramProcessor`` for propagation
+            and unwrapping).
+        """
+        warnings.warn(
+            "Hologram.set_full_reconstruction is deprecated and unused (P9); use "
+            "reconstruct() and HologramProcessor.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         self.finished_reconstruction = True
         # if re_field.all()==propagated_field.all():
         #     print("Gleich")
