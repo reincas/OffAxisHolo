@@ -365,10 +365,6 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
     error-free angular spectrum propagation) are implemented on the array backend and compared with
     `angularSpectrum` on analytic cases.
 
-- [ ] P9: Decide on the "full reconstruction" flag of `Hologram` [phase: B]
-  - Priority: low | Size: S | Depends on: –
-  - Done when: it is documented whether the flag is needed; if not, it is deprecated (not removed).
-
 - [ ] P10: Further GPU vendors [phase: B]
   - Priority: low | Size: L | Depends on: K14
   - Done when: a PyTorch backend (AMD ROCm, Apple MPS; dispatch for pad, ndimage filters and DCT; MPS has
@@ -536,6 +532,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Done
 
+- [x] P9: Decide on the "full reconstruction" flag of `Hologram` — 2026-12-04 — the flag `finished_reconstruction` is needed (cache of `reconstruct()`, checked by `DHMPlotter`) and documented; the unused setter `set_full_reconstruction` is deprecated (warning, not removed) — commits: `b4f0479`.
 - [x] P7: Rework the logger — 2026-12-04 — `offaxisholo.log.make_logger` (named loggers below `offaxisholo`, console and rotating file with own levels, idempotent); `utils.get_logger` unchanged — commits: `8edc478`.
 - [x] P19: Power budget of the angular-spectrum propagation — 2026-12-04 — `power_outside_band` gives the field power where the transfer function is zero; `angularSpectrum` warns above `power_warning` (default 1 %, result unchanged); the realtime results carry `quality.propagation_power_lost_fraction` and a warning above `OffAxisPipeline.power_warning_fraction` — commits: `cad8568`, `b298604`.
 - [x] K29: Guarded re-anchoring of the temporal unwrapper — 2026-12-04 — `TemporalUnwrapper(guard="regions")` replaces only small disagreement regions (2π slips of the temporal sum) and keeps large coherent regions (steps fast2d lost); in `tools/unwrapping_k11t.py` the guarded tracker stays at the temporal error on aliased walls and at the fast2d error at noise 0.6 rad (both criteria met); default unchanged — commits: `08ead3e`, `5e7ec33`.

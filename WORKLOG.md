@@ -691,3 +691,13 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** `pip install --dry-run "PySide6>=6.10" "pyqtgraph>=0.13.7"` on Python 3.14.10: resolves.
 - **Commits:** `6b5ecf4` build: add the gui extra (PySide6, pyqtgraph) [B3], plus this docs(todo) commit.
 - **Follow-ups:** still open in B3: the `live` extra (needs the install source of `dhmconnect`), the `offaxisholo-gui` script (with L1), the install check on the DHM-PC (DL-H1 / K14).
+
+### 2026-12-04 19:03 CET — [P9] Decide on the "full reconstruction" flag of Hologram
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/reconstruction/hologram_class.py`: comment on `finished_reconstruction`; `set_full_reconstruction` deprecated with docstring.
+  - `tests/test_hologram_flags.py` (new): 2 tests.
+  - `TODO.md`: P9 to Done. `WORKLOG.md`: this entry.
+- **Tests:** `pytest tests/test_hologram_flags.py tests/test_offline_golden.py tests/test_import_hygiene.py`: 34 passed.
+- **Commits:** `b4f0479` refactor(reconstruction): deprecate Hologram.set_full_reconstruction [P9], plus this docs(todo) commit.
+- **Follow-ups:** removing the setter is a later release decision.
