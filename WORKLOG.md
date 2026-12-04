@@ -637,3 +637,14 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** targeted: `tests/test_analysis.py`, `tests/test_import_hygiene.py` 31 passed, 1 skipped; PSD agreement with `mira.noise.radial_psd` 1 passed with MIRA on the path.
 - **Commits:** `0af7e75` feat(analysis): Zernike decomposition and radial PSD as pure functions [P15], `abbe130` test(analysis): recover known Zernike coefficients and PSD properties [P15], `f9facbd` docs(analysis): describe the Zernike and PSD functions [P15], plus this docs(todo) commit.
 - **Follow-ups:** the legacy script `attic/legacy_tests/test_zernike.py` was not available locally, so it was not reviewed. With the default aperture (centroid, farthest valid pixel) coefficients refer to that disc; pass `center` / `radius` for a fixed structure disc (MIRA maps the structure onto the unit disc).
+
+### 2026-12-04 15:43 CET — [K30] Custom sideband filter in demod_preview
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/realtime/preview.py`: parameter `filter_mask`, helper `_use_filter`; refused with a stored `BackgroundModel`.
+  - `tests/realtime/test_preview.py`: 3 tests.
+  - `CLAUDE.md`: architecture line of `preview.py`.
+  - `TODO.md`: K30 to Done. `WORKLOG.md`: this entry.
+- **Tests:** `pytest tests/realtime/test_preview.py tests/test_import_hygiene.py tests/test_offline_golden.py`: 40 passed.
+- **Commits:** `5236c1f` feat(realtime): accept a drawn sideband filter in demod_preview [K30], `4121c1f` docs: mention the filter_mask of demod_preview in CLAUDE.md [K30], plus this docs(todo) commit.
+- **Follow-ups:** DHMConnect DL-B18 (pass the request's `filter_mask` to `demod_preview`; the engine keeps the raw background frames already).

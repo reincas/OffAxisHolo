@@ -337,17 +337,6 @@ wish list in its `todo.txt`).
   - Done when: a PyInstaller build of the offline viewer (no live mode, no hardware) is documented with a test
     protocol (open a file, reconstruct, export) and the SHA-256 of the build; the uv environment stays the standard.
 
-- [ ] K30: Custom sideband filter in `demod_preview` (found during DHMConnect DL-B14) [phase: 6]
-  - Priority: low
-  - Size: S
-  - Depends on: K23
-  - Background: the GUI preview `preview.demod` (DHMConnect `docs/PREVIEW_COMMANDS.md` §2.2) lets an operator send
-    a drawn sideband filter (`filter_mask`, uint8, N x N, centred spectrum) instead of the circular filter. The
-    DHM service refuses it on the real engine (`capability_missing`) because `DemodConfig` has no custom mask.
-  - Done when: `demod_preview(..., filter_mask=)` (or a `DemodConfig` option) applies a given centred mask in place
-    of the circle / Tukey window for this call; a test shows that a mask equal to the circle reproduces the circle
-    result within 1e-9 rad; DHMConnect is told (todo there) to pass the mask through.
-
 ### Phase B — Package backlog (offline library; from `src/offaxisholo/ToDos.txt`)
 
 Each item keeps the offline behaviour unchanged unless the todo says otherwise; the golden test decides.
@@ -566,6 +555,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Done
 
+- [x] K30: Custom sideband filter in `demod_preview` — 2026-12-04 — `demod_preview(filter_mask=)` uses a drawn centred (N, N) weight mask instead of the circle / Tukey window for one call (object and background with the same filter; raw background frames needed); a mask equal to the circle reproduces the circle phase within 1e-9 rad; DHMConnect DL-B18 passes it through — commits: `5236c1f`, `4121c1f`.
 - [x] P15: Zernike decomposition and radial PSD as pure functions — 2026-12-03 — `offaxisholo.analysis`: `zernike_decompose` / `zernike_map` / `noll_to_nm` (Noll order and normalisation, named modes, masked aperture, coefficients in the input unit) and `radial_psd` (1/µm, normalisation of `mira.noise.radial_psd`); signatures given to MIRA in MI-74 / MI-75; the attic script `test_zernike.py` is not in the local attic — commits: `0af7e75`, `abbe130`, `f9facbd`.
 - [x] K27: Progress and cancel callbacks in long offline calls — 2026-12-03 — `offaxisholo.progress` (same interface as nanofactorysystem T187); `progress` / `cancel` on `OffAxisPipeline.results` and `focus_sweep`, `reconstruct_frames`, `replay()` and `ReconstructionPipeline.run_reconstruction`; `ReconstructionPipeline(dialogs=)` replaces the Tk dialogs of the interactive branch; defaults unchanged — commits: `b514b92`, `ae04650`, `eeef7f2`, `47ad8eb`.
 - [x] K25: Point probes with circular statistics — 2026-12-03 — `realtime.probes.probe_series` samples frames or results at points (bilinear interpolation of the complex field), returns phase series, circular mean / resultant length / circular std, drift per frame and per second; cancelling samples (four corners cancel) are rejected; `sliding_circular_mean` in O(n); tests with synthetic fields of known drift — commits: `0fb0a26`, `2b7e364`, `aaeb15c`.
