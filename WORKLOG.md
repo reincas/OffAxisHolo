@@ -701,3 +701,12 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** `pytest tests/test_hologram_flags.py tests/test_offline_golden.py tests/test_import_hygiene.py`: 34 passed.
 - **Commits:** `b4f0479` refactor(reconstruction): deprecate Hologram.set_full_reconstruction [P9], plus this docs(todo) commit.
 - **Follow-ups:** removing the setter is a later release decision.
+
+### 2026-12-04 19:04 CET — [P8] Further propagation algorithms (Fresnel)
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/reconstruction/fresnel.py` (new), `tests/test_fresnel.py` (new, 4 tests), `docs/propagation_methods.md` (new).
+  - `TODO.md`: P8 to Done. `WORKLOG.md`: this entry.
+- **Tests:** `pytest tests/test_fresnel.py`: 4 passed.
+- **Commits:** `fa78b25` feat(propagation): add the Fresnel transfer function for comparison [P8], plus this docs(todo) commit.
+- **Follow-ups:** the further methods of the SPIE Photonics West talk need the talk material (not in the repository).

@@ -359,12 +359,6 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
     images can be exported directly as PNG / TIFF data without matplotlib (usable as data points like a
     captured hologram).
 
-- [ ] P8: Further propagation algorithms [phase: B]
-  - Priority: low | Size: M | Depends on: –
-  - Done when: Fresnel propagation (and further methods from the SPIE Photonics West talk on
-    error-free angular spectrum propagation) are implemented on the array backend and compared with
-    `angularSpectrum` on analytic cases.
-
 - [ ] P10: Further GPU vendors [phase: B]
   - Priority: low | Size: L | Depends on: K14
   - Done when: a PyTorch backend (AMD ROCm, Apple MPS; dispatch for pad, ndimage filters and DCT; MPS has
@@ -532,6 +526,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Done
 
+- [x] P8: Further propagation algorithms — 2026-12-04 — `reconstruction/fresnel.py` (Fresnel transfer function, sampling check) compared with `angularSpectrum` on analytic cases (tilted plane waves, Gaussian beam; `docs/propagation_methods.md`); the angular spectrum method stays the default. The methods of the SPIE talk need its material — commits: `fa78b25`.
 - [x] P9: Decide on the "full reconstruction" flag of `Hologram` — 2026-12-04 — the flag `finished_reconstruction` is needed (cache of `reconstruct()`, checked by `DHMPlotter`) and documented; the unused setter `set_full_reconstruction` is deprecated (warning, not removed) — commits: `b4f0479`.
 - [x] P7: Rework the logger — 2026-12-04 — `offaxisholo.log.make_logger` (named loggers below `offaxisholo`, console and rotating file with own levels, idempotent); `utils.get_logger` unchanged — commits: `8edc478`.
 - [x] P19: Power budget of the angular-spectrum propagation — 2026-12-04 — `power_outside_band` gives the field power where the transfer function is zero; `angularSpectrum` warns above `power_warning` (default 1 %, result unchanged); the realtime results carry `quality.propagation_power_lost_fraction` and a warning above `OffAxisPipeline.power_warning_fraction` — commits: `cad8568`, `b298604`.
