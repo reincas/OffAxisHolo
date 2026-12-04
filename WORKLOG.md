@@ -661,3 +661,14 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** `pytest tests/realtime/test_tile_unwrapping.py tests/realtime/test_calibration_unwrapping.py tests/realtime/test_unwrapping_k11t.py tests/test_import_hygiene.py`: all passed; `python tools/unwrapping_k11t.py` (42 s): both K29 criteria yes.
 - **Commits:** `08ead3e` feat(unwrapping): guard the re-anchoring of the temporal unwrapper [K29], `5e7ec33` docs(unwrapping): add the guarded re-anchor to the K11-T study [K29], plus this docs(todo) commit.
 - **Follow-ups:** `max_region_fraction` (0.2 %) is a synthetic choice; check it with the real-data part of K11-T before O5 decides a default.
+
+### 2026-12-04 18:50 CET — [P19] Power budget of the angular-spectrum propagation
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/reconstruction/numericalPropagation.py`: `POWER_WARNING_FRACTION`, `PropagationPowerWarning`, `power_outside_band`, `angularSpectrum(power_warning=)`.
+  - `src/offaxisholo/realtime/core.py`, `src/offaxisholo/realtime/result.py`: lost power per result in the quality, warning.
+  - `tests/realtime/test_propagation_power.py` (new): 4 tests.
+  - `TODO.md`: P19 to Done. `WORKLOG.md`: this entry.
+- **Tests:** `pytest tests/realtime tests/test_offline_golden.py tests/test_import_hygiene.py`: 325 passed, 8 skipped.
+- **Commits:** `cad8568` feat(propagation): warn when the field power leaves the propagated band [P19], `b298604` feat(realtime): report the lost propagation power in the quality [P19], plus this docs(todo) commit.
+- **Follow-ups:** `quality.propagation_power_lost_fraction` is a new optional quality key of `ReconstructionResult` (the contract allows further quality keys); DHMConnect's FakeEngine does not set it.

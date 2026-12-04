@@ -45,10 +45,12 @@ from .. import backend
 from ..progress import Progress
 from ..reconstruction import fieldops
 from ..reconstruction.numericalPropagation import (
+    POWER_WARNING_FRACTION,
     border_mean,
     crop_centered,
     pad_centered,
     plane_wave_factor,
+    power_outside_band,
     transfer_function,
 )
 from .accumulators import FieldStore, make_accumulator
@@ -254,6 +256,9 @@ class OffAxisPipeline:
 
         self.crop_pitch = config.crop_pitch
         self._transfer_cache = {}
+        #: Results warn when more field power than this lies outside the
+        #: propagated band (P19); not part of the configuration hash.
+        self.power_warning_fraction = POWER_WARNING_FRACTION
         self._acc = make_accumulator(xp, config.averaging, track_magnitude=stability)
         self.timer = StageTimer(xp, profile=profile)
         if keep_fields and config.averaging.mode != "block":
@@ -732,9 +737,12 @@ class OffAxisPipeline:
             raise RuntimeError("Background required.")
         return self._acc.mean() * self.K
 
-    def _propagate(self, E, z_list, n_medium, cache=True):
+    def _propagate(self, E, z_list, n_medium, cache=True, power=None):
         """Yield ``(z, field_z)`` for every distance: one FFT of ``E`` shared by
-        all distances, one transfer function each (z = 0 returns ``E``)."""
+        all distances, one transfer function each (z = 0 returns ``E``).
+
+        ``power`` (a dict) receives per distance the fraction of the field power
+        outside the propagated band as a 0-d device array (P19; 0 for z = 0)."""
         xp = self.xp
         padding = self.config.propagation.padding
         spectrum = background = None
@@ -747,9 +755,13 @@ class OffAxisPipeline:
         for z in z_list:
             z = float(z)
             if z == 0.0:
+                if power is not None:
+                    power[z] = 0.0
                 yield z, E
                 continue
             H = self._transfer(spectrum.shape, z, n_medium, cache=cache)
+            if power is not None:
+                power[z] = power_outside_band(spectrum, H)
             field_z = xp.fft.ifftn(spectrum * H, axes=(-2, -1))
             if padding:
                 field_z = crop_centered(field_z, E.shape)
@@ -799,9 +811,22 @@ class OffAxisPipeline:
         t = timer.lap("compensation", t)
         meta = dict(self._metadata(), propagation_index=n_medium)
         out = []
-        fields = self._propagate(E, z_list, n_medium)
+        power = {}
+        fields = self._propagate(E, z_list, n_medium, power=power)
         for z, field_z in report.items(fields, len(z_list), "propagation"):
-            out.append(RealtimeResult(field=field_z, z=z, meta=dict(meta, z=z)))
+            out.append(
+                RealtimeResult(
+                    field=field_z,
+                    z=z,
+                    meta=dict(
+                        meta,
+                        z=z,
+                        # a 0-d device array: read once per result (P19)
+                        propagation_power_lost=power[z],
+                        power_warning_fraction=self.power_warning_fraction,
+                    ),
+                )
+            )
         timer.lap("propagation", t)
         return out
 

@@ -414,12 +414,6 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
     (Colomb et al., J. Opt. Soc. Am. A 23, 3177 (2006)) is evaluated on synthetic and real data against
     background compensation; source: `docs/reconstruction_order.md` §6.
 
-- [ ] P19: Power budget of the angular-spectrum propagation (review of 2026-12-02, P8) [phase: B]
-  - Priority: low | Size: S | Depends on: –
-  - Done when: the propagation reports the fraction of power outside the correctly sampled band; above a configurable
-    limit (default 1 %) it warns offline and flags the quality in the realtime path; a test with a field that violates
-    the sampling; template: Deggsign `PropagatorUltimate` (`Code/Output_Software/60_Physik_Vergleich.md` P8).
-
 - [ ] P20: Study subpixel carrier and residual tilt (GUI-E7) [phase: B]
   - Priority: low | Size: S | Depends on: K9
   - Done when: a tool in `tools/` compares the integer roll of the first order with a subpixel order estimate plus
@@ -546,6 +540,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Done
 
+- [x] P19: Power budget of the angular-spectrum propagation — 2026-12-04 — `power_outside_band` gives the field power where the transfer function is zero; `angularSpectrum` warns above `power_warning` (default 1 %, result unchanged); the realtime results carry `quality.propagation_power_lost_fraction` and a warning above `OffAxisPipeline.power_warning_fraction` — commits: `cad8568`, `b298604`.
 - [x] K29: Guarded re-anchoring of the temporal unwrapper — 2026-12-04 — `TemporalUnwrapper(guard="regions")` replaces only small disagreement regions (2π slips of the temporal sum) and keeps large coherent regions (steps fast2d lost); in `tools/unwrapping_k11t.py` the guarded tracker stays at the temporal error on aliased walls and at the fast2d error at noise 0.6 rad (both criteria met); default unchanged — commits: `08ead3e`, `5e7ec33`.
 - [x] K30: Custom sideband filter in `demod_preview` — 2026-12-04 — `demod_preview(filter_mask=)` uses a drawn centred (N, N) weight mask instead of the circle / Tukey window for one call (object and background with the same filter; raw background frames needed); a mask equal to the circle reproduces the circle phase within 1e-9 rad; DHMConnect DL-B18 passes it through — commits: `5236c1f`, `4121c1f`.
 - [x] P15: Zernike decomposition and radial PSD as pure functions — 2026-12-03 — `offaxisholo.analysis`: `zernike_decompose` / `zernike_map` / `noll_to_nm` (Noll order and normalisation, named modes, masked aperture, coefficients in the input unit) and `radial_psd` (1/µm, normalisation of `mira.noise.radial_psd`); signatures given to MIRA in MI-74 / MI-75; the attic script `test_zernike.py` is not in the local attic — commits: `0af7e75`, `abbe130`, `f9facbd`.
