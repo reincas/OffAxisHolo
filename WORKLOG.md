@@ -672,3 +672,13 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** `pytest tests/realtime tests/test_offline_golden.py tests/test_import_hygiene.py`: 325 passed, 8 skipped.
 - **Commits:** `cad8568` feat(propagation): warn when the field power leaves the propagated band [P19], `b298604` feat(realtime): report the lost propagation power in the quality [P19], plus this docs(todo) commit.
 - **Follow-ups:** `quality.propagation_power_lost_fraction` is a new optional quality key of `ReconstructionResult` (the contract allows further quality keys); DHMConnect's FakeEngine does not set it.
+
+### 2026-12-04 18:50 CET — [P7] Rework the logger
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/log.py` (new): `make_logger`.
+  - `tests/test_log.py` (new): 3 tests.
+  - `TODO.md`: P7 to Done. `WORKLOG.md`: this entry.
+- **Tests:** `pytest tests/test_log.py tests/test_import_hygiene.py`: 26 passed.
+- **Commits:** `8edc478` feat(log): add a logger factory with levels and rotating files [P7], plus this docs(todo) commit.
+- **Follow-ups:** the existing callers (`ReconstructionPipeline`, `HologramProcessor`) keep `get_logger`; switching them is optional and changes their log output.
