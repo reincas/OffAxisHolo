@@ -323,6 +323,12 @@ wish list in its `todo.txt`).
   - Decided 2026-12-02 (maintainer): started on its own, the GUI computes on the PC that starts it (local is the
     default on every PC); remote computation is used when the GUI is embedded in the system GUI on the Work-PC or
     when the user chooses it. Observers may request remote previews (DHMConnect DL-A12).
+  - Note (2026-12-04, DHMConnect DL-B14 / DL-C4): both sides exist. The remote adapter calls
+    `DhmServiceClient.previews` (`repropagate`, `demod`, `unwrap`, `stability`, `probe_series`; sources
+    `job_source` / `product_source` / `products_source` / `live_source` or the frames themselves); `wait=False`
+    gives a `PreviewRequest` for a GUI timer, an older request raises `PreviewSuperseded`. Test service:
+    `dhmconnect.testing.InProcessService(previews=True)`. A drawn sideband filter is refused on the real engine
+    until K30. Details: DHMConnect `docs/CLIENT.md` "GUI previews", `docs/PREVIEW_COMMANDS.md` §6.
 
 - [ ] L15: Optional EXE of the offline viewer (GUI-E8) [phase: 6]
   - Priority: low
