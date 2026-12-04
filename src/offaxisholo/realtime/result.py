@@ -422,6 +422,17 @@ class ReconstructionResult:
         quality.update(reference)
         quality["sideband_snr"] = median_metric(frames or [], "sideband_snr")
         warnings = [*(warnings or []), *reference_warnings]
+        # P19: field power outside the propagated band (evanescent or band limit)
+        lost = float(backend.to_numpy(result.meta.get("propagation_power_lost", 0.0)))
+        quality["propagation_power_lost_fraction"] = lost
+        limit = result.meta.get("power_warning_fraction")
+        if limit is not None and lost > float(limit):
+            warnings = [
+                *warnings,
+                f"{100 * lost:.2f} % of the field power lies outside the propagated "
+                f"band at z = {float(result.z) * 1e6:.3g} um (limit "
+                f"{100 * float(limit):.2f} %): not correctly sampled for this z",
+            ]
         background = pipeline.background_model()
         quality["background_id"] = background.model_id
         quality["background_created_utc"] = background.created_utc
