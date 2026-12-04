@@ -381,11 +381,6 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
     examples for the offline library exist under `docs/`, including the batch workflow
     `ReconstructionPipeline` (called "docker" in the maintainer's old notes, formerly `DockerImageFile`).
 
-- [ ] P14: LaTeX export of functions [phase: B]
-  - Priority: low | Size: S | Depends on: –
-  - Done when: the maintainer's idea "latexify_py for LaTeX export of Python functions" is evaluated for
-    the core formulas (paper use).
-
 - [ ] P16: Compare compensation before propagation with propagating both fields (found during B5) [phase: B]
   - Priority: low | Size: M | Depends on: real data of a known reference structure at several z
   - Done when: `P_z{E_obj · conj(E_ref) / |E_ref|²}` (current order) and `P_z{E_obj} / P_z{E_ref}` are
@@ -526,6 +521,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Done
 
+- [x] P14: LaTeX export of functions — 2026-12-04 — latexify-py evaluated: usable only for one-expression functions (the package functions are refused or render badly, no Python 3.14 wheel); `tools/latex_formulas.py` renders formula twins of the core formulas with paper symbols, and a test checks every twin against the code (`docs/latex_export.md`) — commits: `56aab12`.
 - [x] P8: Further propagation algorithms — 2026-12-04 — `reconstruction/fresnel.py` (Fresnel transfer function, sampling check) compared with `angularSpectrum` on analytic cases (tilted plane waves, Gaussian beam; `docs/propagation_methods.md`); the angular spectrum method stays the default. The methods of the SPIE talk need its material — commits: `fa78b25`.
 - [x] P9: Decide on the "full reconstruction" flag of `Hologram` — 2026-12-04 — the flag `finished_reconstruction` is needed (cache of `reconstruct()`, checked by `DHMPlotter`) and documented; the unused setter `set_full_reconstruction` is deprecated (warning, not removed) — commits: `b4f0479`.
 - [x] P7: Rework the logger — 2026-12-04 — `offaxisholo.log.make_logger` (named loggers below `offaxisholo`, console and rotating file with own levels, idempotent); `utils.get_logger` unchanged — commits: `8edc478`.
