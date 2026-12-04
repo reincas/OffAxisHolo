@@ -710,3 +710,12 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** `pytest tests/test_fresnel.py`: 4 passed.
 - **Commits:** `fa78b25` feat(propagation): add the Fresnel transfer function for comparison [P8], plus this docs(todo) commit.
 - **Follow-ups:** the further methods of the SPIE Photonics West talk need the talk material (not in the repository).
+
+### 2026-12-04 19:08 CET — [P14] LaTeX export of functions
+- **Status:** done
+- **Changes:**
+  - `tools/latex_formulas.py` (new), `tests/test_latex_formulas.py` (new, 4 tests, the latexify one skipped without latexify), `docs/latex_export.md` (new).
+  - `TODO.md`: P14 to Done. `WORKLOG.md`: this entry.
+- **Tests:** `pytest tests/test_latex_formulas.py`: 3 passed, 1 skipped; the tool ran in a Python 3.11 scratch environment with latexify-py 0.4.4.
+- **Commits:** `56aab12` docs(tools): evaluate latexify and export the core formulas as LaTeX [P14], plus this docs(todo) commit.
+- **Follow-ups:** none.
