@@ -269,6 +269,8 @@ wish list in its `todo.txt`).
     `DHMConfig(wavelength=…, pixel_pitch=…)`) use `wavelength_m` / `pixel_pitch_m` (a todo in each repository);
     after a release with the warning, the maintainer decides whether `renamed_fields` and the old JSON keys are
     removed (BREAKING CHANGE) or kept for reading old files.
+  - Status 2026-12-04: the prerequisites are done (DHMConnect `ed4c3ae`, MIRA `2065a9e`: both tests use `wavelength_m` /
+    `pixel_pitch_m`). Open: the maintainer's decision on removing `renamed_fields` and the old JSON keys.
 
 - [ ] L11: Demodulation calibration editor [phase: 6]
   - Priority: medium
