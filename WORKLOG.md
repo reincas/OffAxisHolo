@@ -682,3 +682,12 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** `pytest tests/test_log.py tests/test_import_hygiene.py`: 26 passed.
 - **Commits:** `8edc478` feat(log): add a logger factory with levels and rotating files [P7], plus this docs(todo) commit.
 - **Follow-ups:** the existing callers (`ReconstructionPipeline`, `HologramProcessor`) keep `get_logger`; switching them is optional and changes their log output.
+
+### 2026-12-04 18:51 CET — [B3] Split the dependencies (gui extra)
+- **Status:** partial
+- **Changes:**
+  - `pyproject.toml`: extra `gui` (PySide6 ≥ 6.10, pyqtgraph ≥ 0.13.7).
+  - `TODO.md`: B3 "Already done" extended. `WORKLOG.md`: this entry.
+- **Tests:** `pip install --dry-run "PySide6>=6.10" "pyqtgraph>=0.13.7"` on Python 3.14.10: resolves.
+- **Commits:** `6b5ecf4` build: add the gui extra (PySide6, pyqtgraph) [B3], plus this docs(todo) commit.
+- **Follow-ups:** still open in B3: the `live` extra (needs the install source of `dhmconnect`), the `offaxisholo-gui` script (with L1), the install check on the DHM-PC (DL-H1 / K14).

@@ -528,7 +528,9 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
     - the minimum versions are installable on the DHM-PC Python (recorded in WORKLOG.md);
     - `[project.scripts]` entry `offaxisholo-gui` is added together with L1.
   - Already done: pytest configuration and markers (`04067ea`); `gpu` extra switched to `cupy-cuda13x`,
-    `requires-python` ≥ 3.11 (`2c8abb5`).
+    `requires-python` ≥ 3.11 (`2c8abb5`); `gui` extra (PySide6 ≥ 6.10, pyqtgraph ≥ 0.13.7, resolves on Python 3.14,
+    `6b5ecf4`, 2026-12-04). DHMConnect DL-C1 is done, but `dhmconnect` is not on PyPI: the `live` extra needs the
+    install source of `dhmconnect` (tagged GitHub release, G9) before it can name it.
   - Blocked by: Python 3.14 is not yet installed on the DHM-PC (install check with DL-H1 / K14); the
     `live` extra waits for DHMConnect DL-C1, the script entry for L1. The `gui` extra may be added now.
 
