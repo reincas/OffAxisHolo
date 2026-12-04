@@ -359,12 +359,6 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
     images can be exported directly as PNG / TIFF data without matplotlib (usable as data points like a
     captured hologram).
 
-- [ ] P7: Rework the logger [phase: B]
-  - Priority: low | Size: S | Depends on: –
-  - Done when: a new logger factory (rotating files, levels, sensible names) exists next to
-    `utils.get_logger`, whose current behaviour (console + file, DEBUG always, name = log file path)
-    stays for old callers.
-
 - [ ] P8: Further propagation algorithms [phase: B]
   - Priority: low | Size: M | Depends on: –
   - Done when: Fresnel propagation (and further methods from the SPIE Photonics West talk on
@@ -540,6 +534,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Done
 
+- [x] P7: Rework the logger — 2026-12-04 — `offaxisholo.log.make_logger` (named loggers below `offaxisholo`, console and rotating file with own levels, idempotent); `utils.get_logger` unchanged — commits: `8edc478`.
 - [x] P19: Power budget of the angular-spectrum propagation — 2026-12-04 — `power_outside_band` gives the field power where the transfer function is zero; `angularSpectrum` warns above `power_warning` (default 1 %, result unchanged); the realtime results carry `quality.propagation_power_lost_fraction` and a warning above `OffAxisPipeline.power_warning_fraction` — commits: `cad8568`, `b298604`.
 - [x] K29: Guarded re-anchoring of the temporal unwrapper — 2026-12-04 — `TemporalUnwrapper(guard="regions")` replaces only small disagreement regions (2π slips of the temporal sum) and keeps large coherent regions (steps fast2d lost); in `tools/unwrapping_k11t.py` the guarded tracker stays at the temporal error on aliased walls and at the fast2d error at noise 0.6 rad (both criteria met); default unchanged — commits: `08ead3e`, `5e7ec33`.
 - [x] K30: Custom sideband filter in `demod_preview` — 2026-12-04 — `demod_preview(filter_mask=)` uses a drawn centred (N, N) weight mask instead of the circle / Tukey window for one call (object and background with the same filter; raw background frames needed); a mask equal to the circle reproduces the circle phase within 1e-9 rad; DHMConnect DL-B18 passes it through — commits: `5236c1f`, `4121c1f`.
