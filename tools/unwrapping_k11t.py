@@ -41,7 +41,14 @@ STRUCTURES = ("stairs", "pillars", "doe", "wall", "wall_sharp")
 BLUR_PX = {"wall_sharp": 0.3}
 DELTA_N = (0.012, 0.03, 0.05)
 NOISE_RAD = (0.05, 0.3, 0.6)
-METHODS = ("fast2d", "ls", "ls_congruent", "temporal", "temporal_reanchor")
+METHODS = (
+    "fast2d",
+    "ls",
+    "ls_congruent",
+    "temporal",
+    "temporal_reanchor",
+    "temporal_guarded",  # K29: re-anchor only small disagreement regions
+)
 #: Wall error of fast2d above which a wall counts as aliased (rad)
 ALIASED_RAD = 1.5
 
@@ -124,6 +131,7 @@ def run(final, truths, measured, delta_n):
     times = {m: 0.0 for m in METHODS}
     temporal = TemporalUnwrapper()
     anchored = TemporalUnwrapper(reanchor_every=10)
+    guarded = TemporalUnwrapper(reanchor_every=10, guard="regions")
     last = {}
     residues = []
     for truth, psi in zip(truths, measured, strict=True):
@@ -138,6 +146,8 @@ def run(final, truths, measured, delta_n):
                 phase = unwrap_tile(psi, "least_squares", congruent=True).phase_rad
             elif method == "temporal":
                 phase = temporal.update(np.exp(1j * psi))
+            elif method == "temporal_guarded":
+                phase = guarded.update(np.exp(1j * psi))
             else:
                 phase = anchored.update(np.exp(1j * psi))
             times[method] += time.perf_counter() - t0
@@ -201,12 +211,25 @@ def evaluate(rows) -> dict:
     ls_better = all(
         r["ls_congruent"]["rms_last"] < r["fast2d"]["rms_last"] for r in plain
     )
+    # K29: the guarded re-anchor keeps the temporal result where fast2d loses a
+    # step, and comes back to the fast2d level where temporal slips at high noise
+    walls_kept = all(
+        r["temporal_guarded"]["rms_last"] <= 1.1 * r["temporal"]["rms_last"] + 0.02
+        for r in aliased
+    )
+    noisy = [r for r in plain if r["noise"] >= 0.6 and r not in aliased]
+    noise_fixed = all(
+        r["temporal_guarded"]["rms_last"] <= 1.1 * r["fast2d"]["rms_last"] + 0.02
+        for r in noisy
+    )
     return {
         "temporal never worse than fast2d": never_worse,
         "temporal clearly better at walls (dn >= 0.03)": better_walls,
         "temporal without drift above the noise": no_drift,
         "re-anchored temporal recovers from a bad layer": recovers,
         "least squares (congruent) better than fast2d": ls_better,
+        "guarded re-anchor (K29) keeps aliased walls at the temporal error": walls_kept,
+        "guarded re-anchor (K29) at the fast2d error for noise 0.6 rad": noise_fixed,
     }
 
 
@@ -229,11 +252,13 @@ def report(rows, verdict, *, n, n_layers) -> str:
         "",
         "| structure | Δn | noise | special | residues | fast2d | LS | LS congr. | "
         "temporal | temp. re-anchor | walls fast2d | walls temporal | step fast2d | "
-        "step temporal | drift temporal | tail temporal | tail re-anchor |",
-        "|" + "---|" * 17,
+        "step temporal | drift temporal | tail temporal | tail re-anchor | "
+        "temp. guarded | tail guarded |",
+        "|" + "---|" * 19,
     ]
     for r in rows:
         f, t, a = r["fast2d"], r["temporal"], r["temporal_reanchor"]
+        g = r["temporal_guarded"]
         lines.append(
             f"| {r['structure']} | {r['delta_n']} | {r['noise']} | "
             f"{r['special'] or '-'} "
@@ -242,7 +267,7 @@ def report(rows, verdict, *, n, n_layers) -> str:
             f"{a['rms_last']:.3f} | {f['rms_walls']:.3f} | {t['rms_walls']:.3f} | "
             f"{f['step_um']:+.2f} | {t['step_um']:+.2f} | "
             f"{t['drift'] * r['n_layers']:+.3f} | {t['worst_tail']:.3f} | "
-            f"{a['worst_tail']:.3f} |"
+            f"{a['worst_tail']:.3f} | {g['rms_last']:.3f} | {g['worst_tail']:.3f} |"
         )
     times = {m: np.mean([r[m]["ms"] for r in rows]) for m in METHODS}
     lines += [
