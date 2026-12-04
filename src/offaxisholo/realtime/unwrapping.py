@@ -64,6 +64,14 @@ class TemporalUnwrapper:
     accumulated phase (median offset; rounded to a multiple of 2 pi for the
     congruent ``fast2d``). Without both options nothing changes.
 
+    Guarded re-anchoring (K29, ``guard="regions"``): the accumulated phase and
+    the aligned spatial result are congruent, so they differ only by multiples
+    of 2 pi, in connected regions. A small region (at most
+    ``max_region_fraction`` of the pixels) is a 2 pi slip of the temporal sum at
+    a noisy pixel: it takes the spatial value. A large coherent region is where
+    the spatial unwrap lost a step (a wall steeper than pi per pixel): it keeps
+    the temporal value. ``guard=None`` (default) replaces every pixel, as before.
+
     Parameters
     ----------
     reanchor_every : int, optional
@@ -72,18 +80,34 @@ class TemporalUnwrapper:
         Spatial method for re-anchoring and the consistency check.
     max_mismatch_fraction : float, optional
         Consistency check after every update (one spatial unwrap each).
+    guard : {None, "regions"}, optional
+        Guarded re-anchoring (K29, see above); default None.
+    max_region_fraction : float, optional
+        Largest disagreement region (fraction of the pixels, 8-connected) that
+        takes the spatial value under ``guard="regions"``; default 0.002.
     """
 
     def __init__(
-        self, reanchor_every=None, reanchor_method="fast2d", max_mismatch_fraction=None
+        self,
+        reanchor_every=None,
+        reanchor_method="fast2d",
+        max_mismatch_fraction=None,
+        guard=None,
+        max_region_fraction=0.002,
     ):
         if reanchor_every is not None and reanchor_every < 1:
             raise ValueError("reanchor_every must be >= 1.")
         if reanchor_method not in ("fast2d", "least_squares"):
             raise ValueError("reanchor_method must be 'fast2d' or 'least_squares'.")
+        if guard not in (None, "regions"):
+            raise ValueError("guard must be None or 'regions'.")
+        if not 0.0 < max_region_fraction <= 1.0:
+            raise ValueError("max_region_fraction must lie in (0, 1].")
         self.reanchor_every = reanchor_every
         self.reanchor_method = reanchor_method
         self.max_mismatch_fraction = max_mismatch_fraction
+        self.guard = guard
+        self.max_region_fraction = float(max_region_fraction)
         self.reset()
 
     def reset(self):
@@ -93,6 +117,9 @@ class TemporalUnwrapper:
         self.n_updates = 0
         self.reanchored = []
         self.mismatch_fraction = None
+        #: Fraction of the pixels the last re-anchor replaced (guarded: only small
+        #: regions; unguarded: every pixel that differed).
+        self.replaced_fraction = None
 
     def update(self, field):
         """Add the next complex field and return the accumulated phase."""
@@ -126,12 +153,34 @@ class TemporalUnwrapper:
             and self.mismatch_fraction > self.max_mismatch_fraction
         )
         if due or too_far:
-            self._phase = aligned
+            if self.guard == "regions":
+                take = _small_regions(
+                    backend.to_numpy(xp.abs(self._phase - aligned) > np.pi),
+                    self.max_region_fraction,
+                )
+                self.replaced_fraction = float(take.mean())
+                self._phase = xp.where(xp.asarray(take), aligned, self._phase)
+            else:
+                self.replaced_fraction = self.mismatch_fraction
+                self._phase = aligned
             self.reanchored.append(self.n_updates)
 
     @property
     def phase(self):
         return self._phase
+
+
+def _small_regions(disagree: np.ndarray, max_fraction: float) -> np.ndarray:
+    """Pixels of the 8-connected ``disagree`` regions of at most ``max_fraction``."""
+    if not disagree.any():
+        return disagree
+    from scipy import ndimage  # host only, once per re-anchor (not per frame)
+
+    labels, n = ndimage.label(disagree, structure=np.ones((3, 3), dtype=bool))
+    sizes = np.bincount(labels.ravel(), minlength=n + 1)
+    small = sizes <= max_fraction * disagree.size
+    small[0] = False  # background label
+    return small[labels]
 
 
 def _wrap(values):

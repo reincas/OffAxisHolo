@@ -125,3 +125,59 @@ def test_mismatch_check_reanchors_at_once():
         tracker.update(field)
     assert tracker.reanchored and tracker.reanchored[0] in (8, 9)
     np.testing.assert_allclose(centred(tracker.phase), centred(truth), atol=1e-8)
+
+
+# ------------------------------------------------------------------ K29
+def _wall_sequence(n_layers=12, n=64, jump_per_layer=0.6, noise=0.0, seed=0):
+    """A sharp wall that grows by ``jump_per_layer`` rad per layer (> pi per pixel
+    after a few layers) plus a ramp, with optional noise."""
+    rng = np.random.default_rng(seed)
+    y, x = np.mgrid[0:n, 0:n]
+    wall = (x >= n // 2).astype(float)
+    truths, fields = [], []
+    for k in range(1, n_layers + 1):
+        truth = k * jump_per_layer * wall + 0.02 * x
+        truths.append(truth)
+        noisy = truth + noise * rng.standard_normal((n, n))
+        fields.append(np.exp(1j * noisy))
+    return truths, fields
+
+
+def _err(phase, truth):
+    d = phase - truth
+    return float(np.sqrt(np.mean((d - np.median(d)) ** 2)))
+
+
+def test_guarded_reanchor_keeps_a_wall_the_spatial_unwrap_loses():
+    truths, fields = _wall_sequence()
+    plain = TemporalUnwrapper(reanchor_every=4)
+    guarded = TemporalUnwrapper(reanchor_every=4, guard="regions")
+    temporal = TemporalUnwrapper()
+    for field in fields:
+        p, g, t = plain.update(field), guarded.update(field), temporal.update(field)
+    assert _err(t, truths[-1]) < 1e-9  # temporal keeps the 7.2 rad wall
+    assert _err(p, truths[-1]) > 1.0  # plain re-anchor copies the spatial loss
+    assert _err(g, truths[-1]) < 1e-9  # guarded keeps the temporal value
+    assert guarded.reanchored == [4, 8, 12] and guarded.replaced_fraction == 0.0
+
+
+def test_guarded_reanchor_repairs_isolated_temporal_slips():
+    truths, fields = _wall_sequence(jump_per_layer=0.0)  # smooth ramp only
+    guarded = TemporalUnwrapper(reanchor_every=3, guard="regions")
+    replaced = []
+    for k, field in enumerate(fields):
+        phase = guarded.update(field)
+        replaced.append(guarded.replaced_fraction)
+        if k == 4:  # a 2 pi slip at two noisy pixels, repaired at update 6
+            guarded._phase = guarded._phase.copy()
+            guarded._phase[10, 10] += 2 * np.pi
+            guarded._phase[40, 20] -= 2 * np.pi
+    assert _err(phase, truths[-1]) < 1e-9
+    assert replaced[5] == pytest.approx(2 / 64**2)
+
+
+def test_guard_arguments_are_checked():
+    with pytest.raises(ValueError, match="guard"):
+        TemporalUnwrapper(guard="pixels")
+    with pytest.raises(ValueError, match="max_region_fraction"):
+        TemporalUnwrapper(guard="regions", max_region_fraction=0.0)
