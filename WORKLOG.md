@@ -648,3 +648,16 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** `pytest tests/realtime/test_preview.py tests/test_import_hygiene.py tests/test_offline_golden.py`: 40 passed.
 - **Commits:** `5236c1f` feat(realtime): accept a drawn sideband filter in demod_preview [K30], `4121c1f` docs: mention the filter_mask of demod_preview in CLAUDE.md [K30], plus this docs(todo) commit.
 - **Follow-ups:** DHMConnect DL-B18 (pass the request's `filter_mask` to `demod_preview`; the engine keeps the raw background frames already).
+
+### 2026-12-04 15:47 CET — [K29] Guarded re-anchoring of the temporal unwrapper
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/realtime/unwrapping.py`: `TemporalUnwrapper(guard=, max_region_fraction=)`, `replaced_fraction`, `_small_regions` (scipy `ndimage.label`, host, once per re-anchor).
+  - `tests/realtime/test_tile_unwrapping.py`: 3 tests.
+  - `tools/unwrapping_k11t.py`: method `temporal_guarded`, K29 criterion, table columns.
+  - `docs/realtime/unwrapping_comparison.md`: regenerated K11-T results (earlier columns identical), section "K29".
+  - `CLAUDE.md`: unwrapping line.
+  - `TODO.md`: K29 to Done. `WORKLOG.md`: this entry.
+- **Tests:** `pytest tests/realtime/test_tile_unwrapping.py tests/realtime/test_calibration_unwrapping.py tests/realtime/test_unwrapping_k11t.py tests/test_import_hygiene.py`: all passed; `python tools/unwrapping_k11t.py` (42 s): both K29 criteria yes.
+- **Commits:** `08ead3e` feat(unwrapping): guard the re-anchoring of the temporal unwrapper [K29], `5e7ec33` docs(unwrapping): add the guarded re-anchor to the K11-T study [K29], plus this docs(todo) commit.
+- **Follow-ups:** `max_region_fraction` (0.2 %) is a synthetic choice; check it with the real-data part of K11-T before O5 decides a default.

@@ -126,17 +126,6 @@ All decisions O1–O11 and the global decisions that block todos here were taken
     - the maintainer has chosen the default z per objective; it is written into the parameter sets (K9),
       still marked `unverified` until checked against the corner-marker focus (nanofactorysystem T107).
 
-- [ ] K29: Guarded re-anchoring of the temporal unwrapper (found during K11) [phase: 4]
-  - Priority: low
-  - Size: S
-  - Depends on: K11
-  - Background: the synthetic K11-T study (`docs/realtime/unwrapping_comparison.md`) shows that re-anchoring on
-    `fast2d` every N layers copies the spatial error back at walls that exceed π per pixel, and that `temporal`
-    accumulates 2π errors at 0.6 rad noise.
-  - Done when: re-anchoring replaces the accumulated phase only where the spatial result is trustworthy (e.g. per
-    region without residues, or where spatial and temporal agree modulo 2π), and `tools/unwrapping_k11t.py` shows
-    the re-anchored tracker at the temporal error for `wall_sharp` and at the `fast2d` error for noise 0.6 rad.
-
 ### Phase 5 — Optimisation after profiling
 
 - [ ] C13: Optimisations after profiling (carried over) [phase: 5]
@@ -555,6 +544,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Done
 
+- [x] K29: Guarded re-anchoring of the temporal unwrapper — 2026-12-04 — `TemporalUnwrapper(guard="regions")` replaces only small disagreement regions (2π slips of the temporal sum) and keeps large coherent regions (steps fast2d lost); in `tools/unwrapping_k11t.py` the guarded tracker stays at the temporal error on aliased walls and at the fast2d error at noise 0.6 rad (both criteria met); default unchanged — commits: `08ead3e`, `5e7ec33`.
 - [x] K30: Custom sideband filter in `demod_preview` — 2026-12-04 — `demod_preview(filter_mask=)` uses a drawn centred (N, N) weight mask instead of the circle / Tukey window for one call (object and background with the same filter; raw background frames needed); a mask equal to the circle reproduces the circle phase within 1e-9 rad; DHMConnect DL-B18 passes it through — commits: `5236c1f`, `4121c1f`.
 - [x] P15: Zernike decomposition and radial PSD as pure functions — 2026-12-03 — `offaxisholo.analysis`: `zernike_decompose` / `zernike_map` / `noll_to_nm` (Noll order and normalisation, named modes, masked aperture, coefficients in the input unit) and `radial_psd` (1/µm, normalisation of `mira.noise.radial_psd`); signatures given to MIRA in MI-74 / MI-75; the attic script `test_zernike.py` is not in the local attic — commits: `0af7e75`, `abbe130`, `f9facbd`.
 - [x] K27: Progress and cancel callbacks in long offline calls — 2026-12-03 — `offaxisholo.progress` (same interface as nanofactorysystem T187); `progress` / `cancel` on `OffAxisPipeline.results` and `focus_sweep`, `reconstruct_frames`, `replay()` and `ReconstructionPipeline.run_reconstruction`; `ReconstructionPipeline(dialogs=)` replaces the Tk dialogs of the interactive branch; defaults unchanged — commits: `b514b92`, `ae04650`, `eeef7f2`, `47ad8eb`.
