@@ -764,3 +764,33 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** GUI venv (Python 3.14, PySide6 6.12.1, nfqt): tests/gui + tests/test_import_hygiene.py → 33 passed
 - **Commits:** `fd3d1ad`, `ed65c96`, `4ecbf66`
 - **Follow-ups:** L9 (sources), L2 (views)
+
+### 2026-12-05 13:18 CET — [L9] Image source input abstraction
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/gui/sources.py` (new)
+  - `tests/gui/test_sources.py` (new)
+  - `TODO.md`: L9 moved to Done
+- **Tests:** GUI venv: tests/gui + tests/test_import_hygiene.py → 53 passed
+- **Commits:** `b88edf4`, `62b28ed`, `05351d7`
+- **Follow-ups:** L14 adds the remote compute capability
+
+### 2026-12-05 13:18 CET — [L2] Image views
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/gui/{compute,display,controller}.py` (new)
+  - `src/offaxisholo/gui/panels/{__init__,views}.py` (new)
+  - `tests/gui/{conftest,test_display,test_views}.py`
+  - `TODO.md`: L2 moved to Done
+- **Tests:** GUI venv: tests/gui + tests/test_import_hygiene.py → 53 passed
+- **Commits:** `6973eab`, `5ca4116`, `05351d7`
+- **Follow-ups:** L3 wires sources, parameter sets and export into the main window
+
+### 2026-12-05 13:18 CET — [L11] Demodulation calibration editor
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/gui/panels/demod.py` (new)
+  - `TODO.md`: L11 moved to Done
+- **Tests:** GUI venv: tests/gui + tests/test_import_hygiene.py → 53 passed
+- **Commits:** `cf37b41`, `05351d7`
+- **Follow-ups:** the mask size is not written to the parameter set (contract mask mapping: circle size_px only, K9)
