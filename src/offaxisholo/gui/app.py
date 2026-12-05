@@ -236,6 +236,9 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt API
         """Cancel jobs, wait briefly, save the session."""
         self.cancel_jobs()
+        workspace = getattr(self, "workspace", None)
+        if workspace is not None:
+            workspace.shutdown()
         for job in self.jobs.values():
             job.wait(3000)
         try:
@@ -260,5 +263,8 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationName(APP_NAME)
     logging.basicConfig(level=logging.INFO)
     window = MainWindow()
+    from .workspace import build_workspace
+
+    build_workspace(window)
     window.show()
     return app.exec()

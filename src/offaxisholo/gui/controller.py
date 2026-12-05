@@ -22,7 +22,7 @@ from PySide6.QtCore import QObject, QTimer, Signal
 from nfqt.jobs import LatestOnly
 
 from .compute import ComputeBackend, LocalCompute
-from .display import PreviewDisplay, build_display
+from .display import PreviewDisplay, build_display, build_live_display
 from .sources import Frame
 
 __all__ = ["ReconstructionController"]
@@ -68,6 +68,8 @@ class ReconstructionController(QObject):
         self.filter_mask: np.ndarray | None = None
         self.last_display: PreviewDisplay | None = None
         self.last_preview: Any = None
+        self._last_state_key: Any = None
+        self.repropagations = 0
         self._keys = itertools.count(1)
         self._wanted = 0
         self._runner = LatestOnly(self, name="offaxisholo-gui-compute")
@@ -168,31 +170,66 @@ class ReconstructionController(QObject):
         """Submit the current state to the compute worker."""
         self._timer.stop()
         problem = self.problem()
+        frame = self.frames[self.frame_index] if self.frames else None
+        if problem and frame is not None and "products" in frame.meta:
+            # live frame without a local reconstruction setup: show the service's products
+            key = next(self._keys)
+            self._wanted = key
+            self._runner.submit(key, self._compute_live, np.asarray(frame.image),
+                                dict(frame.meta["products"]), self.config, self.phase_mode,
+                                self.unwrap_method)
+            return
         if problem:
             self.failed.emit(problem)
             return
         key = next(self._keys)
         self._wanted = key
+        state_key = self.state_key()
+        reuse = (self.last_preview is not None and state_key == self._last_state_key
+                 and self.filter_mask is None and hasattr(self.compute, "repropagate"))
         args = (np.asarray(self.frames[self.frame_index].image), list(self.background),
                 self.config, self.z_m, self.phase_mode, self.unwrap_method, self.delta_n,
-                self.filter_mask)
+                self.filter_mask, state_key, self.last_preview if reuse else None)
         self._runner.submit(key, self._compute, *args)
 
+    def state_key(self) -> tuple:
+        """Identity of frame, background and configuration (everything except z and display)."""
+        frame = self.frames[self.frame_index]
+        return (id(self.frames), self.frame_index, frame.index, id(self.background),
+                self.config.config_hash(), id(self.filter_mask))
+
     def _compute(self, hologram, background, config, z_m, phase_mode, unwrap_method, delta_n,
-                 filter_mask):
-        preview = self.compute.demod(hologram, background, config, z_m=z_m,
-                                     filter_mask=filter_mask)
+                 filter_mask, state_key, cached_preview):
+        if cached_preview is not None:  # only z changed: re-propagate the cached field (L3)
+            result = self.compute.repropagate(state_key, hologram, background, config, z_m)
+            preview = dataclasses.replace(
+                cached_preview, phase=np.asarray(result.phase_rad),
+                intensity=np.asarray(result.intensity_rel),
+                z=float(z_m if z_m is not None else cached_preview.z))
+            self.repropagations += 1
+        else:
+            preview = self.compute.demod(hologram, background, config, z_m=z_m,
+                                         filter_mask=filter_mask)
         unwrapped = None
         if phase_mode in ("unwrapped", "height"):
             unwrapped = self.compute.unwrap(preview.phase, unwrap_method)
         display = build_display(preview, config, unwrapped_phase=unwrapped, phase_mode=phase_mode,
                                 delta_n=delta_n)
-        return preview, display
+        return preview, display, state_key
+
+    def _compute_live(self, hologram, products, config, phase_mode, unwrap_method):
+        spectrum = self.compute.spectrum(hologram)
+        unwrapped = None
+        if phase_mode != "wrapped" and products.get("phase_rad") is not None:
+            unwrapped = self.compute.unwrap(products["phase_rad"], unwrap_method)
+        display = build_live_display(hologram, spectrum, products, config=config,
+                                     unwrapped_phase=unwrapped)
+        return None, display, None
 
     def _on_result(self, key: int, value: Any) -> None:
         if key != self._wanted:  # an older request finished after a newer one was submitted
             return
-        self.last_preview, self.last_display = value
+        self.last_preview, self.last_display, self._last_state_key = value
         self.display_ready.emit(self.last_display)
 
     def _on_error(self, key: int, message: str) -> None:

@@ -126,6 +126,8 @@ class DemodEditor(QWidget):
 
     def _on_display(self, display) -> None:
         config = self.controller.config
+        if config is None or config.demod.order is None or display.meta.get("live"):
+            return
         info = sideband_info(display.spectrum.data, config.demod.order, config.demod.size,
                              config.dhm.dc_radius if math.isfinite(config.dhm.dc_radius or math.nan)
                              else 0.0, config.demod.radius)

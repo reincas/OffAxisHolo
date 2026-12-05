@@ -1,0 +1,134 @@
+"""Assemble the version-0 workspace in the main window (design §4).
+
+Central 2 × 2 views; docks: source (left), parameters and sideband editor (right), log (bottom);
+menu actions for opening files, backgrounds and parameter sets, auto-calibration and export.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtWidgets import QFileDialog, QMessageBox
+
+from .compute import LocalCompute
+from .controller import ReconstructionController
+from .panels.demod import DemodEditor
+from .panels.parameters import ParametersPanel
+from .panels.source import SourcePanel
+from .panels.views import ReconstructionViews
+
+__all__ = ["Workspace", "build_workspace"]
+
+_FILE_FILTER = "Holograms (*.tif *.tiff *.png *.npy *.zdc);;Videos (*.mp4 *.avi *.mov *.mkv)"
+
+
+class Workspace:
+    """The panels of the main window and their wiring."""
+
+    def __init__(self, window: Any, compute: Any = None):
+        self.window = window
+        self.controller = ReconstructionController(compute or LocalCompute(), window)
+        self.views = ReconstructionViews(window)
+        self.source = SourcePanel(self.controller, window)
+        self.parameters = ParametersPanel(self.controller, window)
+        self.demod = DemodEditor(self.controller, self.views, run_job=window.run_job)
+        window.set_central(self.views)
+        window.add_dock(self.source, window.tr("Source"), "source", Qt.LeftDockWidgetArea)
+        window.add_dock(self.parameters, window.tr("Parameters"), "parameters")
+        window.add_dock(self.demod, window.tr("Sideband"), "sideband")
+        self.controller.display_ready.connect(self.views.show_display)
+        self.controller.failed.connect(window.show_status)
+        self.parameters.parameter_set_loaded.connect(self._on_parameter_set)
+        self.source.opened.connect(window.add_recent)
+        self.demod.saved.connect(lambda path: window.show_status(
+            window.tr("New parameter-set version written: ") + path))
+        window.recent_requested.connect(self.source.open_file)
+        self._add_actions()
+        window.destroyed.connect(lambda *_: self.shutdown())
+
+    def _add_actions(self) -> None:
+        w = self.window
+        first = w.file_menu.actions()[0] if w.file_menu.actions() else None
+
+        def action(text, slot, shortcut=None, menu=None):
+            act = QAction(text, w)
+            if shortcut:
+                act.setShortcut(shortcut)
+            act.triggered.connect(slot)
+            (menu or w.file_menu).insertAction(first, act) if menu is None else menu.addAction(act)
+            return act
+
+        self.open_action = action(w.tr("&Open hologram…"), self.ask_open, QKeySequence.Open)
+        self.background_action = action(w.tr("Open &background…"), self.ask_background)
+        self.export_action = action(w.tr("&Export reconstruction…"), self.ask_export,
+                                    "Ctrl+E")
+        self.parameter_action = action(w.tr("&Parameter set…"), self.ask_parameter_set,
+                                       menu=w.source_menu)
+        self.simulate_action = action(w.tr("Use &simulated live service"),
+                                      self.source.start_simulated, menu=w.source_menu)
+        self.calibrate_action = action(w.tr("Auto-calibrate first order"),
+                                       self.demod.auto_calibrate, menu=w.tools_menu)
+
+    # -- dialogs -------------------------------------------------------------------------------
+    def ask_open(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(self.window, self.window.tr("Open hologram"), "",
+                                              _FILE_FILTER)
+        if path:
+            self._guard(self.source.open_file, path)
+
+    def ask_background(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(self.window, self.window.tr("Open background"), "",
+                                              _FILE_FILTER)
+        if path:
+            self._guard(self.source.open_background, path)
+
+    def ask_parameter_set(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(self.window, self.window.tr("Load parameter set"),
+                                              "", "Parameter sets (*.json)")
+        if path:
+            self._guard(self.parameters.load_parameter_set, path)
+
+    def ask_export(self) -> None:
+        folder = QFileDialog.getExistingDirectory(self.window, self.window.tr("Export into"))
+        if folder:
+            self._guard(self.export, folder)
+
+    def _guard(self, fn, *args):
+        try:
+            return fn(*args)
+        except Exception as exc:  # noqa: BLE001 - shown to the user, traceback in the log
+            import logging
+
+            logging.getLogger("offaxisholo.gui").exception("action failed")
+            QMessageBox.warning(self.window, self.window.tr("OffAxisHolo"), str(exc))
+            return None
+
+    # -- actions -------------------------------------------------------------------------------
+    def export(self, folder: str | Path) -> Path:
+        """Export the shown reconstruction into a new bundle below ``folder``."""
+        from .export import export_reconstruction
+
+        parameter_set = self.parameters.parameter_set or {}
+        path = export_reconstruction(folder, self.controller, operator=self.window.operator,
+                                     parameter_set_id=parameter_set.get("parameter_set_id", ""))
+        self.window.show_status(self.window.tr("Exported to ") + str(path))
+        return path
+
+    def _on_parameter_set(self, parameter_set: dict, path: str) -> None:
+        self.demod.set_parameter_set(parameter_set)
+        self.window.state.parameter_set_path = path
+
+    def shutdown(self) -> None:
+        """Stop live view and compute worker."""
+        self.source.disconnect()
+        self.controller.shutdown()
+
+
+def build_workspace(window: Any, compute: Any = None) -> Workspace:
+    """Create the workspace in ``window`` and stop it when the window closes."""
+    workspace = Workspace(window, compute)
+    window.workspace = workspace
+    return workspace
