@@ -719,3 +719,11 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** `pytest tests/test_latex_formulas.py`: 3 passed, 1 skipped; the tool ran in a Python 3.11 scratch environment with latexify-py 0.4.4.
 - **Commits:** `56aab12` docs(tools): evaluate latexify and export the core formulas as LaTeX [P14], plus this docs(todo) commit.
 - **Follow-ups:** none.
+
+### 2026-12-05 11:22 CET — [K28, P20] Record the maintainer decisions of 2026-12-05
+- **Status:** done
+- **Changes:**
+  - `TODO.md`: decisions K28 (old JSON keys readable, aliases removed after a release) and P20 (study) in Decided and in the todos
+- **Tests:** none (documentation only)
+- **Commits:** `8c4bb73` docs(todo): record the maintainer decisions of 2026-12-05 [K28, P20]
+- **Follow-ups:** the decided todos can now be implemented (see `_system/OFFENE_ENTSCHEIDUNGEN_2026-12-05.md`)
