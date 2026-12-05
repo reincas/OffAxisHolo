@@ -1,0 +1,149 @@
+"""Workspace in the main window (L3, L5): files, parameters, z slider, export, live (offscreen)."""
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from offaxisholo.gui.workspace import build_workspace
+
+CONTRACTS = Path(__file__).resolve().parents[1] / "contracts"
+
+
+@pytest.fixture
+def workspace(window):
+    ws = build_workspace(window)
+    ws.controller._timer.setInterval(1)
+    yield ws
+    ws.shutdown()
+
+
+def _write_inputs(tmp_path, source):
+    frames = np.stack([f.image for f in source.frames()]).astype(np.float32)
+    background = np.stack([f.image for f in source.background()]).astype(np.float32)
+    np.save(tmp_path / "holo.npy", frames)
+    np.save(tmp_path / "bg.npy", background)
+    return tmp_path / "holo.npy", tmp_path / "bg.npy"
+
+
+def _ready(qtbot, ws, tmp_path, source, config):
+    holo, bg = _write_inputs(tmp_path, source)
+    with qtbot.waitSignal(ws.controller.display_ready, timeout=10000):
+        ws.source.open_file(holo)
+        ws.source.open_background(bg)
+        ws.controller.set_config(config)
+    return holo
+
+
+def test_docks_menus_and_file_workflow(qtbot, workspace, window, tmp_path, synthetic_source,
+                                       synthetic_config):
+    assert {"source", "parameters", "sideband", "log"} <= set(window.docks)
+    file_actions = [a.text() for a in window.file_menu.actions()]
+    assert file_actions[:3] == ["&Open hologram…", "Open &background…", "&Export reconstruction…"]
+    holo = _ready(qtbot, workspace, tmp_path, synthetic_source, synthetic_config)
+    assert workspace.views.phase.data.shape == (128, 128)
+    assert window.state.recent_files[0] == str(holo)
+    assert workspace.source.frame_box.maximum() == 3
+    assert "4 frame(s)" in workspace.source.background_label.text()
+
+
+def test_parameter_forms_follow_and_edit_the_configuration(qtbot, workspace, tmp_path,
+                                                           synthetic_source, synthetic_config):
+    _ready(qtbot, workspace, tmp_path, synthetic_source, synthetic_config)
+    params = workspace.parameters
+    assert params.demod_form.editors["mask"].widget.currentData() == "circle"
+    with qtbot.waitSignal(workspace.controller.display_ready, timeout=10000):
+        params.demod_form.editors["crop"].set_box.setChecked(True)
+        params.demod_form.editors["crop"].widget.setValue(96)
+    assert workspace.controller.config.demod.crop == 96
+    assert workspace.controller.config.demod.order == (-32, -32)  # kept by the panel
+    assert workspace.views.phase.data.shape == (96, 96)
+    with qtbot.waitSignal(workspace.controller.display_ready, timeout=10000):
+        params.eps_box.setValue(1e-2)
+    assert workspace.controller.config.compensation.eps_rel == pytest.approx(1e-2)
+
+
+def test_z_slider_repropagates_the_cached_field(qtbot, workspace, tmp_path, synthetic_source,
+                                                synthetic_config):
+    _ready(qtbot, workspace, tmp_path, synthetic_source, synthetic_config)
+    before = workspace.controller.repropagations
+    phase0 = workspace.views.phase.data.copy()
+    with qtbot.waitSignal(workspace.controller.display_ready, timeout=10000):
+        workspace.parameters.z_spin.setValue(5.0)
+    assert workspace.controller.repropagations == before + 1
+    assert workspace.controller.last_preview.z == pytest.approx(5e-6)
+    assert not np.allclose(workspace.views.phase.data, phase0, equal_nan=True)
+    assert workspace.parameters.z_slider.value() == 550  # -50..50 µm on 0..1000
+
+
+def test_height_needs_delta_n_and_unwrap_choice(qtbot, workspace, tmp_path, synthetic_source,
+                                                synthetic_config):
+    _ready(qtbot, workspace, tmp_path, synthetic_source, synthetic_config)
+    params = workspace.parameters
+    params.mode_box.setCurrentIndex(2)  # height without Δn
+    assert "Δn" in params.message.text() and workspace.controller.phase_mode == "unwrapped"
+    with qtbot.waitSignal(workspace.controller.display_ready, timeout=10000):
+        params.delta_n_box.setValue(0.05)
+    assert workspace.views.display.phase.unit == "µm"
+    params.unwrap_box.setCurrentText("least_squares")
+    assert workspace.controller.unwrap_method == "least_squares"
+
+
+def test_load_parameter_set_builds_the_configuration(qtbot, workspace, tmp_path, synthetic_source):
+    from offaxisholo.config.parameter_set import save_parameter_set
+
+    example = json.loads((CONTRACTS / "ParameterSet.example.json").read_text(encoding="utf-8"))
+    path = tmp_path / "set.json"
+    save_parameter_set(example, path)
+    with pytest.raises(ValueError, match="open a hologram first"):
+        workspace.parameters.load_parameter_set(path)
+    holo, _ = _write_inputs(tmp_path, synthetic_source)
+    workspace.source.open_file(holo)
+    example["objective"]["pixel_um"] = [0.1, 0.1]
+    example["camera"]["roi_shape_px"] = [128, 128]
+    example["reconstruction"]["crop_px"] = 128
+    example["reconstruction"]["mask"]["size_px"] = 30  # mask radius of the realtime config
+    save_parameter_set(example, path)
+    config = workspace.parameters.load_parameter_set(path, dc_radius=10)
+    assert config.demod.size == 128 and workspace.controller.config is config
+    assert config.demod.order == (-32, -32)  # calibrated on the open frames
+    assert "calibrated" in workspace.parameters.message.text()
+    assert example["parameter_set_id"] in workspace.parameters.set_label.text()
+    assert workspace.demod.parameter_set["parameter_set_id"] == example["parameter_set_id"]
+
+
+def test_export_writes_bundle_with_hash_method_and_limitations(qtbot, workspace, window, tmp_path,
+                                                               synthetic_source, synthetic_config):
+    _ready(qtbot, workspace, tmp_path, synthetic_source, synthetic_config)
+    window.set_operator("HR")
+    bundle = workspace.export(tmp_path / "out")
+    meta = json.loads((bundle / "meta.json").read_text(encoding="utf-8"))
+    assert meta["config_hash"] == synthetic_config.config_hash()
+    assert "demod_preview" in meta["method"] and "unwrapping 'fast2d'" in meta["method"]
+    assert "Herráez" in meta["limitations"] and meta["operator"] == "HR"
+    assert np.load(bundle / "field.npy").dtype == np.complex64
+    assert {"phase_view.npy", "hologram.npy", "log_spectrum.npy"} <= set(meta["files"])
+
+
+def test_export_without_result_is_refused(workspace, tmp_path):
+    with pytest.raises(ValueError, match="nothing to export"):
+        workspace.export(tmp_path)
+
+
+def test_live_with_the_simulated_service(qtbot, workspace):
+    pytest.importorskip("zmq")
+    pytest.importorskip("dhmconnect.testing")
+    from offaxisholo.gui.live import start_simulated
+
+    connection = start_simulated(shape=(64, 64), max_rate_hz=20)
+    with qtbot.waitSignal(workspace.controller.display_ready, timeout=15000) as blocker:
+        workspace.source.attach(connection)
+    display = blocker.args[0]
+    assert display.meta.get("live") and display.hologram.data.shape == (64, 64)
+    assert "SIMULATED" in workspace.source.warning_label.text()
+    qtbot.waitUntil(lambda: workspace.source.fps > 0, timeout=10000)
+    status = workspace.source.poll_status()
+    assert status["state"] == "LIVE" and "fps" in workspace.source.live_label.text()
+    workspace.source.disconnect()
+    assert workspace.source.connection is None and workspace.source.warning_label.text() == ""
