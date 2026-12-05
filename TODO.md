@@ -146,15 +146,6 @@ Legacy to review, not to extend: repository `DHM_User_Interface` (PyQt5; `Recons
 `front_end.py` and `panels.py` for offline reconstruction, `DHM_GUI/` for capture with stage control,
 wish list in its `todo.txt`).
 
-- [ ] L4: Experiment browser [phase: 6]
-  - Priority: medium
-  - Size: L
-  - Depends on: L3, K12
-  - Done when:
-    - `experiment.h5` opens read-only through K12 as a tree substrate → experiment → structure →
-      capture with phase and layer; stored products are shown; captures can be reconstructed again from
-      stored holograms or the raw archive with other frame counts and selection policies; batch export.
-
 - [ ] L8: User guide [phase: 6]
   - Priority: low
   - Size: S
@@ -395,6 +386,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Done
 
+- [x] L4: Experiment browser — 2026-12-05 — `gui/panels/browser.py`: tree substrate / experiment → structure → capture (phase, layer) from K12, stored products shown, frames (file or raw archive) loaded with an optional background capture, captures reconstructed again with frame count and selection policy, batch export per capture — commits: `496f2f9` `6d95e13` .
 - [x] L12: Averaging, stability-map and point-probe panels — 2026-12-05 — analysis dock tabs Stability (averaged stack next to the K24 stability map with threshold overlay) and Probes (points on the phase view, unwrapped series, circular mean / std / drift in a frame window, from the stack or appended live), exports through `export_bundle` — commits: `97e2c11` `5ea98ba` .
 - [x] L13: Line profiles and spectrum analysis — 2026-12-05 — analysis dock tab Profile (line of the phase view on phase / height or intensity, band width) and PSD (radial PSD of P15, log-log, three limits that cannot cross), both exported with metadata — commits: see L12.
 - [x] L7: GUI tests — 2026-12-05 — model, source, display and export tests run without Qt (`tests/gui/test_models.py`, `test_sources.py`, `test_display.py`); window, views, editor and workspace tests run offscreen with pytest-qt and are ignored without PySide6 / pyqtgraph / pytest-qt / nfqt (`tests/gui/conftest.py`); the live mode is tested against `dhmconnect.testing` (skipped without pyzmq) — commits: `4ecbf66`, `05351d7`, `e0b3fda`.

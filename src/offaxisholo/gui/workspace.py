@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QFileDialog, QMessageBox
 from .compute import LocalCompute
 from .controller import ReconstructionController
 from .panels.analysis import AnalysisPanel
+from .panels.browser import BrowserPanel
 from .panels.demod import DemodEditor
 from .panels.parameters import ParametersPanel
 from .panels.source import SourcePanel
@@ -37,7 +38,14 @@ class Workspace:
         self.parameters = ParametersPanel(self.controller, window)
         self.demod = DemodEditor(self.controller, self.views, run_job=window.run_job)
         window.set_central(self.views)
-        window.add_dock(self.source, window.tr("Source"), "source", Qt.LeftDockWidgetArea)
+        source_dock = window.add_dock(self.source, window.tr("Source"), "source",
+                                      Qt.LeftDockWidgetArea)
+        self.browser = BrowserPanel(self.controller, run_job=window.run_job,
+                                    operator=lambda: window.operator)
+        browser_dock = window.add_dock(self.browser, window.tr("Experiment"), "experiment",
+                                       Qt.LeftDockWidgetArea)
+        window.tabifyDockWidget(source_dock, browser_dock)
+        source_dock.raise_()
         window.add_dock(self.parameters, window.tr("Parameters"), "parameters")
         window.add_dock(self.demod, window.tr("Sideband"), "sideband")
         self.analysis = AnalysisPanel(self.controller, self.views, run_job=window.run_job,
@@ -69,6 +77,7 @@ class Workspace:
 
         self.open_action = action(w.tr("&Open hologram…"), self.ask_open, QKeySequence.Open)
         self.background_action = action(w.tr("Open &background…"), self.ask_background)
+        self.experiment_action = action(w.tr("Open e&xperiment file…"), self.ask_experiment)
         self.export_action = action(w.tr("&Export reconstruction…"), self.ask_export,
                                     "Ctrl+E")
         self.parameter_action = action(w.tr("&Parameter set…"), self.ask_parameter_set,
@@ -90,6 +99,13 @@ class Workspace:
                                               _FILE_FILTER)
         if path:
             self._guard(self.source.open_background, path)
+
+    def ask_experiment(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(self.window, self.window.tr("Open experiment file"),
+                                              "", "Experiment files (experiment.h5 *.h5)")
+        if path:
+            self._guard(self.browser.open_experiment, path)
+            self.window.docks["experiment"].raise_()
 
     def ask_parameter_set(self) -> None:
         path, _ = QFileDialog.getOpenFileName(self.window, self.window.tr("Load parameter set"),

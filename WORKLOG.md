@@ -842,3 +842,13 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** GUI venv: tests/gui → 41 passed
 - **Commits:** 97e2c11 5ea98ba 
 - **Follow-ups:** –
+
+### 2026-12-05 13:31 CET — [L4] Experiment browser
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/gui/panels/browser.py` (new), `gui/workspace.py`
+  - `tests/gui/test_panel_browser.py` (new), `test_panel_workspace.py`
+  - `TODO.md`: L4 moved to Done
+- **Tests:** GUI venv: tests/gui → 45 passed
+- **Commits:** 496f2f9 6d95e13 
+- **Follow-ups:** –
