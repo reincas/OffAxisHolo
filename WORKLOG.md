@@ -727,3 +727,12 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** none (documentation only)
 - **Commits:** `8c4bb73` docs(todo): record the maintainer decisions of 2026-12-05 [K28, P20]
 - **Follow-ups:** the decided todos can now be implemented (see `_system/OFFENE_ENTSCHEIDUNGEN_2026-12-05.md`)
+
+### 2026-12-05 11:44 CET — [L0] Design the GUI
+- **Status:** partial (design written, waiting for maintainer approval)
+- **Changes:**
+  - `docs/gui/DESIGN.md` (new): GUI design with screens, architecture, ImageSource, compute location, templates, napari evaluation, nfqt scope, open points G1–G8
+  - `TODO.md`: L0 moved to Blocked (waiting for approval)
+- **Tests:** none (documentation only)
+- **Commits:** `652ba26` docs(gui): add the design of the OffAxisHolo GUI [L0]
+- **Follow-ups:** approval of G1–G8; then L10, L1, L9, L2 …; the legacy `DHM_User_Interface` was not found on this PC (G6)
