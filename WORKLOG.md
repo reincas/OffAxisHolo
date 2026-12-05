@@ -815,3 +815,11 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** GUI venv: tests/gui + tests/test_import_hygiene.py → 61 passed (live against the simulated DHMConnect service)
 - **Commits:** `d450d97`, `2f26330`, `e0b3fda`
 - **Follow-ups:** real source after DHMConnect DL-H1 / DL-H2 (lab)
+
+### 2026-12-05 13:26 CET — [L7] GUI tests
+- **Status:** done
+- **Changes:**
+  - `TODO.md`: L7 moved to Done (the tests came with L1–L5)
+- **Tests:** with Qt: 61 passed; with PySide6 / pyqtgraph / pytest-qt / nfqt blocked: 42 passed, Qt tests ignored
+- **Commits:** `4ecbf66`, `05351d7`, `e0b3fda`
+- **Follow-ups:** –

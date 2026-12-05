@@ -155,14 +155,6 @@ wish list in its `todo.txt`).
       capture with phase and layer; stored products are shown; captures can be reconstructed again from
       stored holograms or the raw archive with other frame counts and selection policies; batch export.
 
-- [ ] L7: GUI tests [phase: 6]
-  - Priority: medium
-  - Size: M
-  - Depends on: L1
-  - Done when:
-    - model tests run without Qt; smoke tests run with `pytest-qt` in offscreen mode and are skipped
-      without the `[gui]` extra; the live mode is tested against `dhmconnect.testing`.
-
 - [ ] L8: User guide [phase: 6]
   - Priority: low
   - Size: S
@@ -420,6 +412,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Done
 
+- [x] L7: GUI tests — 2026-12-05 — model, source, display and export tests run without Qt (`tests/gui/test_models.py`, `test_sources.py`, `test_display.py`); window, views, editor and workspace tests run offscreen with pytest-qt and are ignored without PySide6 / pyqtgraph / pytest-qt / nfqt (`tests/gui/conftest.py`); the live mode is tested against `dhmconnect.testing` (skipped without pyzmq) — commits: `4ecbf66`, `05351d7`, `e0b3fda`.
 - [x] L5: Live mode — 2026-12-05 — `SourcePanel` connects to the DHM service as observer (host / port; status: state, queue, dropped frames, background age; frame rate and latency) through `LiveSource` + `nfqt.FramePump`; live hologram, spectrum and the service's phase / intensity are shown; without a service the simulated `dhmconnect.testing` service can be used and a red warning marks the data as simulated (G1) — commits: `d450d97`, `2f26330`, `e0b3fda`.
 - [x] L3: Offline analysis — 2026-12-05 — files (tif / png / npy / zdc, videos) and backgrounds open from the source panel; `ParametersPanel` with parameter set (uncalibrated sets are calibrated on the open frames, never changed on disk), demodulation and compensation forms from the metadata, eps_rel, z slider re-propagating the cached compensated field, unwrapping method, phase / height view; `export_reconstruction` writes a new bundle with config_hash, method and limitations; assembled in `gui/workspace.py` — commits: `d450d97`, `53754e4`, `d23ab02`, `e0b3fda`.
 - [x] L11: Demodulation calibration editor — 2026-12-05 — `gui/panels/demod.py`: drag / resize the filter circle, double click or auto-calibrate (`calibrate_order`); mask shape, radius, feather; integer order, sub-pixel peak as diagnosis (GUI-E7), distance to DC, largest radius without overlap; saves a new parameter-set version with the order calibration (G3, never overwrites); computation through K23 — commits: `cf37b41`, `05351d7`.
