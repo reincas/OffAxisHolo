@@ -815,3 +815,30 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** GUI venv: tests/gui + tests/test_import_hygiene.py → 61 passed (live against the simulated DHMConnect service)
 - **Commits:** `d450d97`, `2f26330`, `e0b3fda`
 - **Follow-ups:** real source after DHMConnect DL-H1 / DL-H2 (lab)
+
+### 2026-12-05 13:26 CET — [L7] GUI tests
+- **Status:** done
+- **Changes:**
+  - `TODO.md`: L7 moved to Done (the tests came with L1–L5)
+- **Tests:** with Qt: 61 passed; with PySide6 / pyqtgraph / pytest-qt / nfqt blocked: 42 passed, Qt tests ignored
+- **Commits:** `4ecbf66`, `05351d7`, `e0b3fda`
+- **Follow-ups:** –
+
+### 2026-12-05 13:29 CET — [L13] Line profiles and spectrum analysis
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/gui/panels/analysis.py` (new), `gui/compute.py`, `gui/workspace.py`
+  - `tests/gui/test_panel_analysis.py` (new)
+  - `TODO.md`: L13 moved to Done
+- **Tests:** GUI venv: tests/gui → 41 passed
+- **Commits:** 97e2c11 5ea98ba 
+- **Follow-ups:** –
+
+### 2026-12-05 13:29 CET — [L12] Averaging, stability-map and point-probe panels
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/gui/panels/analysis.py` (new)
+  - `TODO.md`: L12 moved to Done
+- **Tests:** GUI venv: tests/gui → 41 passed
+- **Commits:** 97e2c11 5ea98ba 
+- **Follow-ups:** –

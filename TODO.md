@@ -155,14 +155,6 @@ wish list in its `todo.txt`).
       capture with phase and layer; stored products are shown; captures can be reconstructed again from
       stored holograms or the raw archive with other frame counts and selection policies; batch export.
 
-- [ ] L7: GUI tests [phase: 6]
-  - Priority: medium
-  - Size: M
-  - Depends on: L1
-  - Done when:
-    - model tests run without Qt; smoke tests run with `pytest-qt` in offscreen mode and are skipped
-      without the `[gui]` extra; the live mode is tested against `dhmconnect.testing`.
-
 - [ ] L8: User guide [phase: 6]
   - Priority: low
   - Size: S
@@ -180,23 +172,6 @@ wish list in its `todo.txt`).
     removed (BREAKING CHANGE) or kept for reading old files.
   - Status 2026-12-04: the prerequisites are done (DHMConnect `ed4c3ae`, MIRA `2065a9e`: both tests use `wavelength_m` /
     `pixel_pitch_m`). Open: the maintainer's decision on removing `renamed_fields` and the old JSON keys.
-
-- [ ] L12: Averaging, stability-map and point-probe panels [phase: 6]
-  - Priority: low
-  - Size: M
-  - Depends on: L2, K24, K25
-  - Template: Albameasure `FourierAverage` display, `point_stability_panel`.
-  - Done when: the stability map of K24 is shown next to the averaged phase with a threshold overlay; probes are
-    placed on the phase image, and their phase and position series are plotted live with circular statistics in a
-    time window; export through `export_bundle`.
-
-- [ ] L13: Line profiles and spectrum analysis [phase: 6]
-  - Priority: low
-  - Size: S
-  - Depends on: L2, P15
-  - Template: ConfocalStudio `profile_line.py`, `spectrum.SpectrumPlot`.
-  - Done when: a line profile with band width works on phase, height and intensity; the PSD (P15) has movable band
-    limits that cannot cross; export with metadata.
 
 - [ ] L14: Remote computation for embedded use on the Work-PC (GUI-E2) [phase: 6]
   - Priority: medium
@@ -420,6 +395,9 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Done
 
+- [x] L12: Averaging, stability-map and point-probe panels — 2026-12-05 — analysis dock tabs Stability (averaged stack next to the K24 stability map with threshold overlay) and Probes (points on the phase view, unwrapped series, circular mean / std / drift in a frame window, from the stack or appended live), exports through `export_bundle` — commits: `97e2c11` `5ea98ba` .
+- [x] L13: Line profiles and spectrum analysis — 2026-12-05 — analysis dock tab Profile (line of the phase view on phase / height or intensity, band width) and PSD (radial PSD of P15, log-log, three limits that cannot cross), both exported with metadata — commits: see L12.
+- [x] L7: GUI tests — 2026-12-05 — model, source, display and export tests run without Qt (`tests/gui/test_models.py`, `test_sources.py`, `test_display.py`); window, views, editor and workspace tests run offscreen with pytest-qt and are ignored without PySide6 / pyqtgraph / pytest-qt / nfqt (`tests/gui/conftest.py`); the live mode is tested against `dhmconnect.testing` (skipped without pyzmq) — commits: `4ecbf66`, `05351d7`, `e0b3fda`.
 - [x] L5: Live mode — 2026-12-05 — `SourcePanel` connects to the DHM service as observer (host / port; status: state, queue, dropped frames, background age; frame rate and latency) through `LiveSource` + `nfqt.FramePump`; live hologram, spectrum and the service's phase / intensity are shown; without a service the simulated `dhmconnect.testing` service can be used and a red warning marks the data as simulated (G1) — commits: `d450d97`, `2f26330`, `e0b3fda`.
 - [x] L3: Offline analysis — 2026-12-05 — files (tif / png / npy / zdc, videos) and backgrounds open from the source panel; `ParametersPanel` with parameter set (uncalibrated sets are calibrated on the open frames, never changed on disk), demodulation and compensation forms from the metadata, eps_rel, z slider re-propagating the cached compensated field, unwrapping method, phase / height view; `export_reconstruction` writes a new bundle with config_hash, method and limitations; assembled in `gui/workspace.py` — commits: `d450d97`, `53754e4`, `d23ab02`, `e0b3fda`.
 - [x] L11: Demodulation calibration editor — 2026-12-05 — `gui/panels/demod.py`: drag / resize the filter circle, double click or auto-calibrate (`calibrate_order`); mask shape, radius, feather; integer order, sub-pixel peak as diagnosis (GUI-E7), distance to DC, largest radius without overlap; saves a new parameter-set version with the order calibration (G3, never overwrites); computation through K23 — commits: `cf37b41`, `05351d7`.
