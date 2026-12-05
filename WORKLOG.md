@@ -888,3 +888,12 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** none (bookkeeping)
 - **Commits:** see the docs(todo) commit of this entry
 - **Follow-ups:** after the first tagged release: remove `renamed_fields` aliases, keep reading the old JSON keys
+
+### 2026-12-05 17:05 CET — [P20] Study subpixel carrier and residual tilt — synthetic part
+- **Status:** partial
+- **Changes:**
+  - `tools/subpixel_carrier_study.py`, `docs/realtime/subpixel_carrier_study.md` (new)
+  - `TODO.md`: P20 status
+- **Tests:** study run (synthetic)
+- **Commits:** `2a98ce3`
+- **Follow-ups:** real part with K9
