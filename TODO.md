@@ -226,6 +226,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
     removal of the residual tilt (Deggsign's automatic sideband) on synthetic and real holograms, judged by the
     flatness of the background phase; the result is written to `docs/`; the default stays unchanged (a change needs a
     decision after the study).
+  - Status 2026-12-05: synthetic part done (`2a98ce3`: `tools/subpixel_carrier_study.py`, `docs/realtime/subpixel_carrier_study.md`): with background compensation the residual tilt cancels, so the default stays; the sub-pixel parabola is biased. Open: real holograms with K9.
 
 ## Items of `docs/realtime/todo_realtime.txt` and where they went
 
