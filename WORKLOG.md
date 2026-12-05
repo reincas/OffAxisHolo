@@ -905,3 +905,13 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** `tests/gui` 51 passed (unchanged), `tests/test_import_hygiene.py` 25 passed
 - **Commits:** `2596264` refactor(gui): build MainWindow on nfqt.app.AppWindow [Q4]
 - **Follow-ups:** none (needs nfqt `ed7d3f1` or later)
+
+### 2026-12-05 21:43 CET — [P6] Image data export without matplotlib
+- **Status:** partial (plot rework open)
+- **Changes:**
+  - `src/offaxisholo/io/image_export.py` (new): `export_data_image`, `read_data_image`
+  - `tests/test_image_export.py` (new): 6 tests
+  - `CLAUDE.md`: architecture entry; `TODO.md`: P6 status
+- **Tests:** `tests/test_image_export.py` + `tests/test_import_hygiene.py` 31 passed
+- **Commits:** `3f1f7ba` feat(io): export maps as image data without matplotlib [P6]
+- **Follow-ups:** plot rework in the style of the visualization scripts (needs the maintainer's style choice)
