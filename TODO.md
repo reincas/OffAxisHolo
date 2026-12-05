@@ -146,12 +146,6 @@ Legacy to review, not to extend: repository `DHM_User_Interface` (PyQt5; `Recons
 `front_end.py` and `panels.py` for offline reconstruction, `DHM_GUI/` for capture with stage control,
 wish list in its `todo.txt`).
 
-- [ ] L8: User guide [phase: 6]
-  - Priority: low
-  - Size: S
-  - Depends on: L3
-  - Done when: a short guide with screenshots exists in `docs/gui/`.
-
 - [ ] K28: Remove the deprecated field names `z`, `wavelength`, `pixel_pitch` (found during K26) [phase: 6]
   - Decided 2026-12-05 (maintainer): Only the new names are written (already so); the old JSON keys `z`, `wavelength`, `pixel_pitch` stay readable for old files; the Python aliases (`renamed_fields`, old keyword arguments) are removed after one release with the warning.
   - Priority: low
@@ -170,6 +164,7 @@ wish list in its `todo.txt`).
   - Depends on: L3
   - Done when: a PyInstaller build of the offline viewer (no live mode, no hardware) is documented with a test
     protocol (open a file, reconstruct, export) and the SHA-256 of the build; the uv environment stays the standard.
+  - Status 2026-12-05: build procedure (PyInstaller, live and remote excluded) and test protocol in `docs/gui/EXE.md` (`bbbb5ef`); open: run the build and the protocol on a PC without Python (PyInstaller not installed here).
 
 ### Phase B — Package backlog (offline library; from `src/offaxisholo/ToDos.txt`)
 
@@ -365,6 +360,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Done
 
+- [x] L8: User guide — 2026-12-05 — `docs/gui/USER_GUIDE.md` with four screenshots (`docs/gui/img/`) rendered offscreen from synthetic holograms by `tools/gui_screenshots.py`; nfqt fix found on the way (auto-range on new image geometry, nfqt `5384b2c`) — commits: `f4edcc2`.
 - [x] L14: Remote computation for embedded use on the Work-PC (GUI-E2) — 2026-12-05 — sources declare `compute` (`local` / `remote` / `none`); `RemoteCompute` sends demodulation, z re-propagation, unwrapping, display spectrum and stability map to the DHM service (`client.previews`, newest request wins); `make_compute("remote_only")` makes every local computation raise; tested against `dhmconnect.testing.InProcessService(previews=True)`; `offaxisholo-gui --compute remote_only --host …`. Remote probe series need a service source (not sent fields) — commits: `981c5fb` `232cf6a` .
 - [x] L4: Experiment browser — 2026-12-05 — `gui/panels/browser.py`: tree substrate / experiment → structure → capture (phase, layer) from K12, stored products shown, frames (file or raw archive) loaded with an optional background capture, captures reconstructed again with frame count and selection policy, batch export per capture — commits: `496f2f9` `6d95e13` .
 - [x] L12: Averaging, stability-map and point-probe panels — 2026-12-05 — analysis dock tabs Stability (averaged stack next to the K24 stability map with threshold overlay) and Probes (points on the phase view, unwrapped series, circular mean / std / drift in a frame window, from the stack or appended live), exports through `export_bundle` — commits: `97e2c11` `5ea98ba` .
