@@ -880,3 +880,11 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** none (build not run)
 - **Commits:** `bbbb5ef`
 - **Follow-ups:** run the build and fill in the test protocol
+
+### 2026-12-05 17:01 CET — [K28] Remove the deprecated field names — blocked
+- **Status:** blocked
+- **Changes:**
+  - `TODO.md`: K28 moved to Blocked (no release with the warning yet)
+- **Tests:** none (bookkeeping)
+- **Commits:** see the docs(todo) commit of this entry
+- **Follow-ups:** after the first tagged release: remove `renamed_fields` aliases, keep reading the old JSON keys

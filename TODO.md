@@ -146,18 +146,6 @@ Legacy to review, not to extend: repository `DHM_User_Interface` (PyQt5; `Recons
 `front_end.py` and `panels.py` for offline reconstruction, `DHM_GUI/` for capture with stage control,
 wish list in its `todo.txt`).
 
-- [ ] K28: Remove the deprecated field names `z`, `wavelength`, `pixel_pitch` (found during K26) [phase: 6]
-  - Decided 2026-12-05 (maintainer): Only the new names are written (already so); the old JSON keys `z`, `wavelength`, `pixel_pitch` stay readable for old files; the Python aliases (`renamed_fields`, old keyword arguments) are removed after one release with the warning.
-  - Priority: low
-  - Size: S
-  - Depends on: K26; DHMConnect and MIRA switched to the new names
-  - Done when: DHMConnect `tests/test_worker.py` and MIRA `tests/test_experiment_file.py` (both build
-    `DHMConfig(wavelength=…, pixel_pitch=…)`) use `wavelength_m` / `pixel_pitch_m` (a todo in each repository);
-    after a release with the warning, the maintainer decides whether `renamed_fields` and the old JSON keys are
-    removed (BREAKING CHANGE) or kept for reading old files.
-  - Status 2026-12-04: the prerequisites are done (DHMConnect `ed4c3ae`, MIRA `2065a9e`: both tests use `wavelength_m` /
-    `pixel_pitch_m`). Open: the maintainer's decision on removing `renamed_fields` and the old JSON keys.
-
 - [ ] L15: Optional EXE of the offline viewer (GUI-E8) [phase: 6]
   - Priority: low
   - Size: S
@@ -341,6 +329,18 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Blocked
 <!-- Format: todo as above, plus the line "Blocked by: <reason or ID>". -->
+- [ ] K28: Remove the deprecated field names `z`, `wavelength`, `pixel_pitch` (found during K26) [phase: 6]
+  - Decided 2026-12-05 (maintainer): Only the new names are written (already so); the old JSON keys `z`, `wavelength`, `pixel_pitch` stay readable for old files; the Python aliases (`renamed_fields`, old keyword arguments) are removed after one release with the warning.
+  - Priority: low
+  - Size: S
+  - Depends on: K26; DHMConnect and MIRA switched to the new names
+  - Done when: DHMConnect `tests/test_worker.py` and MIRA `tests/test_experiment_file.py` (both build
+    `DHMConfig(wavelength=…, pixel_pitch=…)`) use `wavelength_m` / `pixel_pitch_m` (a todo in each repository);
+    after a release with the warning, the maintainer decides whether `renamed_fields` and the old JSON keys are
+    removed (BREAKING CHANGE) or kept for reading old files.
+  - Status 2026-12-04: the prerequisites are done (DHMConnect `ed4c3ae`, MIRA `2065a9e`: both tests use `wavelength_m` /
+    `pixel_pitch_m`). Open: the maintainer's decision on removing `renamed_fields` and the old JSON keys.
+  - Status 2026-12-05: per the decision the old JSON keys stay readable (already so) and the Python aliases go after one release with the warning; no release has been tagged yet (version 0.1.0, no tag). Blocked by: a release of OffAxisHolo with the DeprecationWarning (maintainer tags / pushes it).
 
 - [ ] B3: Split the dependencies (carried over, partial) [phase: 0]
   - Priority: medium
