@@ -897,3 +897,11 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** study run (synthetic)
 - **Commits:** `2a98ce3`
 - **Follow-ups:** real part with K9
+
+### 2026-12-05 17:44 CET — [nfqt Q4] MainWindow built on nfqt.app.AppWindow
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/gui/app.py`: `MainWindow` subclasses `nfqt.app.AppWindow`; keeps `AppState` (state hooks), Source menu, About, logged status messages, workspace shutdown hook; object name unchanged
+- **Tests:** `tests/gui` 51 passed (unchanged), `tests/test_import_hygiene.py` 25 passed
+- **Commits:** `2596264` refactor(gui): build MainWindow on nfqt.app.AppWindow [Q4]
+- **Follow-ups:** none (needs nfqt `ed7d3f1` or later)
