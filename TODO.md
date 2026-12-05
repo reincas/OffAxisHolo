@@ -188,6 +188,7 @@ wish list in its `todo.txt`).
       stored holograms or the raw archive with other frame counts and selection policies; batch export.
 
 - [ ] L5: Live mode [phase: 6]
+  - Decided 2026-12-05 (maintainer, L0 G1): part of version 0; developed and tested against the simulated service (`dhmconnect.testing`), the real source follows DL-H1 / DL-H2.
   - Priority: medium
   - Size: L
   - Depends on: L2, L9, DL-B10, DL-C1 (observer role, live socket 27185)
@@ -488,26 +489,6 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 ## Blocked
 <!-- Format: todo as above, plus the line "Blocked by: <reason or ID>". -->
 
-- [ ] L0: Design the GUI [phase: 6]
-  - Priority: medium
-  - Size: M
-  - Depends on: – (G3 decided: PySide6 + pyqtgraph)
-  - Done when:
-    - `docs/gui/DESIGN.md` covers users and use cases, screens, architecture (models without Qt,
-      views, worker threads, no computation in the UI thread), the "image source" abstraction (L9) as the
-      only input, the observer-only rule (O9: no stage, no DHM operation), the two target PCs (Work-PC
-      and DHM-PC), what is taken over from the legacy PyQt5 GUI and what is dropped, and an evaluation of
-      napari for the offline analysis part;
-    - the maintainer has approved it (`Status: approved <date>`); L1–L8 start only afterwards.
-  - Note (2026-12-02, review of the colleague's software, `Code/Output_Software/` files 21, 40, 50, 60, 70, 80): the
-    design takes the GUI decisions GUI-E1–E11 into account (table "Decided"). The colleague allowed reuse of his
-    code: Albameasure `fourier_panel` (2 × 2 camera / log spectrum / crop / reconstruction, drag the sideband,
-    feather), `FourierAverage`, `point_stability_panel`, `fourier_video` and the ConfocalStudio profile / PSD views
-    are the templates for version 0 (mapping in `80_Optimum_und_V0_Plan.md` §2.2), adapted by the rules of
-    `70_Programmierung_Design.md` §3 and never copied 1:1; his computation is not taken over where this package is
-    better (`60_Physik_Vergleich.md` P1–P3). Version 0 order: L10 → L1 → L2 → L11 → L3 → L13 → L12.
-  - Status 2026-12-05: design written (`docs/gui/DESIGN.md`, decisions G1–G8 in §15). Blocked by: waiting for maintainer approval.
-
 - [ ] B3: Split the dependencies (carried over, partial) [phase: 0]
   - Priority: medium
   - Size: S
@@ -526,6 +507,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Done
 
+- [x] L0: Design the GUI — 2026-12-05 — `docs/gui/DESIGN.md` approved by the maintainer with decisions G1–G8 (live mode in version 0 against the simulated service, unwrapped phase by default, legacy GUI review skipped for now); L10, L1, L9 and the rest of phase 6 can start — commits: see branch `docs/gui-design-approval`.
 - [x] P14: LaTeX export of functions — 2026-12-04 — latexify-py evaluated: usable only for one-expression functions (the package functions are refused or render badly, no Python 3.14 wheel); `tools/latex_formulas.py` renders formula twins of the core formulas with paper symbols, and a test checks every twin against the code (`docs/latex_export.md`) — commits: `56aab12`.
 - [x] P8: Further propagation algorithms — 2026-12-04 — `reconstruction/fresnel.py` (Fresnel transfer function, sampling check) compared with `angularSpectrum` on analytic cases (tilted plane waves, Gaussian beam; `docs/propagation_methods.md`); the angular spectrum method stays the default. The methods of the SPIE talk need its material — commits: `fa78b25`.
 - [x] P9: Decide on the "full reconstruction" flag of `Hologram` — 2026-12-04 — the flag `finished_reconstruction` is needed (cache of `reconstruct()`, checked by `DHMPlotter`) and documented; the unused setter `set_full_reconstruction` is deprecated (warning, not removed) — commits: `b4f0479`.

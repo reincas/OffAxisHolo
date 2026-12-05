@@ -736,3 +736,12 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** none (documentation only)
 - **Commits:** `652ba26` docs(gui): add the design of the OffAxisHolo GUI [L0]
 - **Follow-ups:** approval of G1–G8; then L10, L1, L9, L2 …; the legacy `DHM_User_Interface` was not found on this PC (G6)
+
+### 2026-12-05 12:54 CET — [L0] Approve the GUI design
+- **Status:** done
+- **Changes:**
+  - `docs/gui/DESIGN.md`: status approved 2026-12-05 12:54 CET, decisions recorded
+  - `TODO.md`: L0 moved to Done; L5 note (part of version 0)
+- **Tests:** none (documentation only)
+- **Commits:** `b833d25` docs(gui): approve the GUI design with the maintainer's decisions [L0]
+- **Follow-ups:** L10 (nfqt) and L1 can start
