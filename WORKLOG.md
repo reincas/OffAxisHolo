@@ -862,3 +862,21 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** GUI venv: tests/gui → 51 passed
 - **Commits:** 981c5fb 232cf6a 
 - **Follow-ups:** nanofactorysystem T199 embeds the views with RemoteCompute
+
+### 2026-12-05 13:36 CET — [L8] User guide
+- **Status:** done
+- **Changes:**
+  - `docs/gui/USER_GUIDE.md`, `docs/gui/img/*.png`, `tools/gui_screenshots.py` (new)
+  - `TODO.md`: L8 moved to Done
+- **Tests:** screenshots rendered; GUI tests 51 passed after the nfqt fix
+- **Commits:** `f4edcc2`
+- **Follow-ups:** –
+
+### 2026-12-05 13:36 CET — [L15] Optional EXE of the offline viewer
+- **Status:** partial
+- **Changes:**
+  - `docs/gui/EXE.md` (new)
+  - `TODO.md`: L15 status
+- **Tests:** none (build not run)
+- **Commits:** `bbbb5ef`
+- **Follow-ups:** run the build and fill in the test protocol
