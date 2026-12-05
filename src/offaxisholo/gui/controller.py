@@ -1,0 +1,217 @@
+"""Controller of the reconstruction views (L2, L11): source + configuration → displayed result.
+
+The controller holds the current source, frame, background, configuration and display options.
+Every change schedules a recomputation that runs in one ``nfqt.jobs.LatestOnly`` worker (the
+single compute worker of design §5.2): cheap steps recompute automatically after a short delay
+(~150 ms, decision G7), and while a computation runs only the newest request waits.
+
+The computation itself goes through a ``ComputeBackend`` (``LocalCompute`` standalone,
+``RemoteCompute`` embedded, L14); the controller never touches arrays beyond picking frames.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import itertools
+from collections.abc import Sequence
+from typing import Any
+
+import numpy as np
+from PySide6.QtCore import QObject, QTimer, Signal
+
+from nfqt.jobs import LatestOnly
+
+from .compute import ComputeBackend, LocalCompute
+from .display import PreviewDisplay, build_display
+from .sources import Frame
+
+__all__ = ["ReconstructionController"]
+
+PHASE_MODES = ("unwrapped", "wrapped", "height")
+
+
+class ReconstructionController(QObject):
+    """State and recomputation of the central views.
+
+    Signals
+    -------
+    display_ready(object)
+        A :class:`~offaxisholo.gui.display.PreviewDisplay` for the current state.
+    failed(str)
+        Why the current state cannot be shown (missing background, invalid configuration …).
+    busy(bool)
+    config_changed(object)
+        The configuration after a change (the editor panels follow it).
+    frames_changed(int)
+        Number of frames of the new source.
+    """
+
+    display_ready = Signal(object)
+    failed = Signal(str)
+    busy = Signal(bool)
+    config_changed = Signal(object)
+    frames_changed = Signal(int)
+
+    def __init__(self, compute: ComputeBackend | None = None, parent: QObject | None = None, *,
+                 delay_ms: int = 150):
+        super().__init__(parent)
+        self.compute = compute or LocalCompute()
+        self.source: Any = None
+        self.frames: list[Frame] = []
+        self.background: list[np.ndarray] | None = None
+        self.config: Any = None
+        self.frame_index = 0
+        self.z_m: float | None = None
+        self.phase_mode = "unwrapped"
+        self.unwrap_method = "fast2d"
+        self.delta_n: float | None = None
+        self.filter_mask: np.ndarray | None = None
+        self.last_display: PreviewDisplay | None = None
+        self.last_preview: Any = None
+        self._keys = itertools.count(1)
+        self._wanted = 0
+        self._runner = LatestOnly(self, name="offaxisholo-gui-compute")
+        self._runner.result.connect(self._on_result)
+        self._runner.error.connect(self._on_error)
+        self._runner.busy.connect(self.busy)
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.setInterval(int(delay_ms))
+        self._timer.timeout.connect(self.recompute_now)
+
+    # -- state ---------------------------------------------------------------------------------
+    def set_source(self, source: Any, *, max_frames: int | None = None) -> None:
+        """Use a finite source (reads its frames and its background, if any)."""
+        self.source = source
+        self.frames = list(source.frames(count=max_frames))
+        background = source.background()
+        if background:
+            self.background = [np.asarray(f.image) for f in background]
+        self.frame_index = 0
+        self.frames_changed.emit(len(self.frames))
+        self.schedule()
+
+    def set_live_frame(self, frame: Frame) -> None:
+        """Show a frame from a live source (replaces the frame list by this frame)."""
+        self.frames = [frame]
+        self.frame_index = 0
+        self.schedule()
+
+    def set_background(self, frames: Sequence[Any] | None) -> None:
+        """Background frames (arrays or :class:`Frame`)."""
+        self.background = None if frames is None else [
+            np.asarray(getattr(f, "image", f)) for f in frames]
+        self.schedule()
+
+    def set_config(self, config: Any) -> None:
+        """A new ``RealtimeConfig`` (validated before it is used)."""
+        config.validate()
+        self.config = config
+        self.config_changed.emit(config)
+        self.schedule()
+
+    def update_demod(self, **changes: Any) -> None:
+        """Change fields of ``config.demod`` (order, radius, mask, sideband_alpha, …)."""
+        if self.config is None:
+            self.failed.emit(self.tr("Load a parameter set first."))
+            return
+        demod = dataclasses.replace(self.config.demod, **changes)
+        try:
+            self.set_config(dataclasses.replace(self.config, demod=demod))
+        except ValueError as exc:
+            self.failed.emit(str(exc))
+
+    def set_frame_index(self, index: int) -> None:
+        """Show another frame of the stack."""
+        if self.frames:
+            self.frame_index = int(np.clip(index, 0, len(self.frames) - 1))
+            self.schedule()
+
+    def set_z(self, z_m: float | None) -> None:
+        """Propagation distance in metres (None: from the configuration)."""
+        self.z_m = z_m
+        self.schedule()
+
+    def set_phase_mode(self, mode: str, *, delta_n: float | None = None) -> None:
+        """``"unwrapped"`` (default, G4), ``"wrapped"`` or ``"height"`` (needs Δn)."""
+        if mode not in PHASE_MODES:
+            raise ValueError(f"unknown phase mode {mode!r}")
+        self.phase_mode = mode
+        if delta_n is not None:
+            self.delta_n = delta_n
+        self.schedule()
+
+    def set_filter_mask(self, mask: np.ndarray | None) -> None:
+        """A drawn sideband filter (K30) or None for the configured circle / Tukey filter."""
+        self.filter_mask = mask
+        self.schedule()
+
+    # -- computation ---------------------------------------------------------------------------
+    def problem(self) -> str:
+        """Why nothing can be computed now (empty string: ready)."""
+        if not self.frames:
+            return self.tr("Open a hologram (File ▸ Open…).")
+        if self.config is None:
+            return self.tr("Load a parameter set (Source ▸ Parameter set…).")
+        if self.config.demod.order is None:
+            return self.tr("Calibrate the first order (Auto-calibrate or drag it on the spectrum).")
+        if not self.background:
+            return self.tr("Load background frames (Source ▸ Background…); the reconstruction "
+                           "divides by the background field.")
+        return ""
+
+    def schedule(self) -> None:
+        """Recompute after the short delay (restarts the delay)."""
+        self._timer.start()
+
+    def recompute_now(self) -> None:
+        """Submit the current state to the compute worker."""
+        self._timer.stop()
+        problem = self.problem()
+        if problem:
+            self.failed.emit(problem)
+            return
+        key = next(self._keys)
+        self._wanted = key
+        args = (np.asarray(self.frames[self.frame_index].image), list(self.background),
+                self.config, self.z_m, self.phase_mode, self.unwrap_method, self.delta_n,
+                self.filter_mask)
+        self._runner.submit(key, self._compute, *args)
+
+    def _compute(self, hologram, background, config, z_m, phase_mode, unwrap_method, delta_n,
+                 filter_mask):
+        preview = self.compute.demod(hologram, background, config, z_m=z_m,
+                                     filter_mask=filter_mask)
+        unwrapped = None
+        if phase_mode in ("unwrapped", "height"):
+            unwrapped = self.compute.unwrap(preview.phase, unwrap_method)
+        display = build_display(preview, config, unwrapped_phase=unwrapped, phase_mode=phase_mode,
+                                delta_n=delta_n)
+        return preview, display
+
+    def _on_result(self, key: int, value: Any) -> None:
+        if key != self._wanted:  # an older request finished after a newer one was submitted
+            return
+        self.last_preview, self.last_display = value
+        self.display_ready.emit(self.last_display)
+
+    def _on_error(self, key: int, message: str) -> None:
+        if key == self._wanted:
+            self.failed.emit(message)
+
+    def calibrate_order(self, dc_radius: float | None = None, max_frames: int = 8) -> Any:
+        """Auto-calibrate the first order on the current frames (``calibrate_order``).
+
+        Runs in the calling thread (the panels call it through ``MainWindow.run_job``).
+        """
+        if not self.frames or self.config is None:
+            raise ValueError(self.problem() or "nothing to calibrate")
+        radius = dc_radius if dc_radius is not None else self.config.dhm.dc_radius
+        if radius is None or not np.isfinite(radius):
+            raise ValueError("The DC radius is not set in the parameter set (dhm.dc_radius).")
+        return self.compute.calibrate_order([f.image for f in self.frames[:max_frames]], radius)
+
+    def shutdown(self) -> None:
+        """Stop the compute worker."""
+        self._timer.stop()
+        self._runner.shutdown()
