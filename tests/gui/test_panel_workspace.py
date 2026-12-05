@@ -38,9 +38,10 @@ def _ready(qtbot, ws, tmp_path, source, config):
 
 def test_docks_menus_and_file_workflow(qtbot, workspace, window, tmp_path, synthetic_source,
                                        synthetic_config):
-    assert {"source", "parameters", "sideband", "log"} <= set(window.docks)
+    assert {"source", "experiment", "parameters", "sideband", "analysis", "log"} <= set(window.docks)
     file_actions = [a.text() for a in window.file_menu.actions()]
-    assert file_actions[:3] == ["&Open hologram…", "Open &background…", "&Export reconstruction…"]
+    assert file_actions[:4] == ["&Open hologram…", "Open &background…", "Open e&xperiment file…",
+                                "&Export reconstruction…"]
     holo = _ready(qtbot, workspace, tmp_path, synthetic_source, synthetic_config)
     assert workspace.views.phase.data.shape == (128, 128)
     assert window.state.recent_files[0] == str(holo)
