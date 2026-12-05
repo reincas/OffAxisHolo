@@ -146,25 +146,6 @@ Legacy to review, not to extend: repository `DHM_User_Interface` (PyQt5; `Recons
 `front_end.py` and `panels.py` for offline reconstruction, `DHM_GUI/` for capture with stage control,
 wish list in its `todo.txt`).
 
-- [ ] L0: Design the GUI [phase: 6]
-  - Priority: medium
-  - Size: M
-  - Depends on: – (G3 decided: PySide6 + pyqtgraph)
-  - Done when:
-    - `docs/gui/DESIGN.md` covers users and use cases, screens, architecture (models without Qt,
-      views, worker threads, no computation in the UI thread), the "image source" abstraction (L9) as the
-      only input, the observer-only rule (O9: no stage, no DHM operation), the two target PCs (Work-PC
-      and DHM-PC), what is taken over from the legacy PyQt5 GUI and what is dropped, and an evaluation of
-      napari for the offline analysis part;
-    - the maintainer has approved it (`Status: approved <date>`); L1–L8 start only afterwards.
-  - Note (2026-12-02, review of the colleague's software, `Code/Output_Software/` files 21, 40, 50, 60, 70, 80): the
-    design takes the GUI decisions GUI-E1–E11 into account (table "Decided"). The colleague allowed reuse of his
-    code: Albameasure `fourier_panel` (2 × 2 camera / log spectrum / crop / reconstruction, drag the sideband,
-    feather), `FourierAverage`, `point_stability_panel`, `fourier_video` and the ConfocalStudio profile / PSD views
-    are the templates for version 0 (mapping in `80_Optimum_und_V0_Plan.md` §2.2), adapted by the rules of
-    `70_Programmierung_Design.md` §3 and never copied 1:1; his computation is not taken over where this package is
-    better (`60_Physik_Vergleich.md` P1–P3). Version 0 order: L10 → L1 → L2 → L11 → L3 → L13 → L12.
-
 - [ ] L1: Application skeleton [phase: 6]
   - Priority: medium
   - Size: M
@@ -506,6 +487,26 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Blocked
 <!-- Format: todo as above, plus the line "Blocked by: <reason or ID>". -->
+
+- [ ] L0: Design the GUI [phase: 6]
+  - Priority: medium
+  - Size: M
+  - Depends on: – (G3 decided: PySide6 + pyqtgraph)
+  - Done when:
+    - `docs/gui/DESIGN.md` covers users and use cases, screens, architecture (models without Qt,
+      views, worker threads, no computation in the UI thread), the "image source" abstraction (L9) as the
+      only input, the observer-only rule (O9: no stage, no DHM operation), the two target PCs (Work-PC
+      and DHM-PC), what is taken over from the legacy PyQt5 GUI and what is dropped, and an evaluation of
+      napari for the offline analysis part;
+    - the maintainer has approved it (`Status: approved <date>`); L1–L8 start only afterwards.
+  - Note (2026-12-02, review of the colleague's software, `Code/Output_Software/` files 21, 40, 50, 60, 70, 80): the
+    design takes the GUI decisions GUI-E1–E11 into account (table "Decided"). The colleague allowed reuse of his
+    code: Albameasure `fourier_panel` (2 × 2 camera / log spectrum / crop / reconstruction, drag the sideband,
+    feather), `FourierAverage`, `point_stability_panel`, `fourier_video` and the ConfocalStudio profile / PSD views
+    are the templates for version 0 (mapping in `80_Optimum_und_V0_Plan.md` §2.2), adapted by the rules of
+    `70_Programmierung_Design.md` §3 and never copied 1:1; his computation is not taken over where this package is
+    better (`60_Physik_Vergleich.md` P1–P3). Version 0 order: L10 → L1 → L2 → L11 → L3 → L13 → L12.
+  - Status 2026-12-05: design written (`docs/gui/DESIGN.md`, decisions G1–G8 in §15). Blocked by: waiting for maintainer approval.
 
 - [ ] B3: Split the dependencies (carried over, partial) [phase: 0]
   - Priority: medium
