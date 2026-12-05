@@ -1,6 +1,6 @@
 # OffAxisHolo GUI — design (L0)
 
-Status: draft 2026-12-05 — waiting for maintainer approval (open points G1–G8 in §15)
+Status: approved 2026-12-05 (maintainer; decisions G1–G8 in §15, they win over the text where they differ)
 
 Todo: L0. Follow-ups: L10 (`nfqt`), L1, L9, L7, L2, L3, L4, L5, L11–L15; MIRA MI-90 and nanofactorysystem T191 build
 on this document. Inputs: decisions G3, O7–O9, GUI-E1–E11 (table "Decided" in `TODO.md`) and the review of the
@@ -227,9 +227,9 @@ Signatures: `Output_Software/50_Blaupause_Bausteine.md` B1–B8. `nfqt` imports 
 
 ## 12. Order of version 0
 
-L10 (`nfqt`) → L1 (skeleton) → L9 (sources: file, replay) → L2 (views) → L11 (demodulation editor) → L3 (offline
-analysis, export) → L13 (profiles, PSD) → L12 (stability, probes) → L4 (browser) → L5 (live) → L14 (remote) → L8,
-L15. Tests (L7) grow with each step.
+L10 (`nfqt`) → L1 (skeleton) → L9 (sources: file, replay, live against the simulated service) → L2 (views) → L11
+(demodulation editor) → L5 (live, G1) → L3 (offline analysis, export) → L13 (profiles, PSD) → L12 (stability,
+probes) → L4 (browser) → L14 (remote) → L8, L15. Tests (L7) grow with each step.
 
 ## 13. Risks
 
@@ -247,13 +247,13 @@ needed later: K9 rest (presets, for L3 / L11), L14 adapter (DHMConnect side exis
 
 ## 15. Decisions for the maintainer
 
-| ID | Question | Proposal |
-|---|---|---|
-| G1 | Scope of version 0 | offline and replay first (U1–U5); live mode (L5) and embedding (L14) after |
-| G2 | Window structure | one main window, central 2 × 2 linked views, floating docks (§4); no separate windows per task |
-| G3 | Saving a calibrated sideband / changed parameters | only "save as new parameter-set version" (new hash), never overwrite; the working copy lives in the session |
-| G4 | Default of the phase view | wrapped phase in rad; height in µm only when a refractive-index difference is given explicitly (no silent default, G7) |
-| G5 | napari | not a dependency; optional "Open in napari" later |
-| G6 | Legacy `DHM_User_Interface` | not available on this PC; skip the review unless you name its location or wishes from its `todo.txt` |
-| G7 | Recomputation | automatic for cheap steps (sideband drag, z slider: `LatestOnly`, ~150 ms debounce), explicit "Recompute" for averaging over N frames and stability maps |
-| G8 | Operator name | from the OS user by default, editable in the status bar, stored in exports |
+| ID | Question | Proposal | Decision |
+|---|---|---|---|
+| G1 | Scope of version 0 | offline and replay first (U1–U5); live mode (L5) and embedding (L14) after | live mode belongs to version 0: developed and tested against the simulated DHM service (`dhmconnect.testing`); the real live source follows DL-H1 / DL-H2 |
+| G2 | Window structure | one main window, central 2 × 2 linked views, floating docks (§4); no separate windows per task | as proposed |
+| G3 | Saving a calibrated sideband / changed parameters | only "save as new parameter-set version" (new hash), never overwrite; the working copy lives in the session | as proposed |
+| G4 | Default of the phase view | wrapped phase in rad; height in µm only when a refractive-index difference is given explicitly (no silent default, G7) | **unwrapped** phase in rad (multiples of 2π) by default; height in µm only with an explicit Δn |
+| G5 | napari | not a dependency; optional "Open in napari" later | as proposed |
+| G6 | Legacy `DHM_User_Interface` | not available on this PC; skip the review unless you name its location or wishes from its `todo.txt` | skipped for now; reviewed later when the maintainer revises the design |
+| G7 | Recomputation | automatic for cheap steps (sideband drag, z slider: `LatestOnly`, ~150 ms debounce), explicit "Recompute" for averaging over N frames and stability maps | as proposed |
+| G8 | Operator name | from the OS user by default, editable in the status bar, stored in exports | as proposed |
