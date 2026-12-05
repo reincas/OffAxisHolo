@@ -27,6 +27,10 @@ dependencies = [
 ]
 
 
+[project.scripts]
+# GUI (group L); needs the extra [gui] and the shared package nfqt (Code/nfqt, pip install -e ../nfqt).
+offaxisholo-gui = "offaxisholo.gui:main"
+
 [project.optional-dependencies]
 # GPU backend (NVIDIA CUDA 13, as on the DHM-PC). With a CUDA 12 driver install
 # "cupy-cuda12x" by hand instead.
