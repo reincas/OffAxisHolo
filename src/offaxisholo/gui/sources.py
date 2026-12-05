@@ -349,8 +349,9 @@ class LiveSource:
         ``live_start`` / ``live_stop`` (those belong to the DHM operation panel, nanofactorysystem
         T198, or to the service operator).
     buffer : str
-        Buffer of the ``live_frame`` event to show (``"hologram"``, ``"phase_rad"``,
-        ``"intensity_rel"``).
+        Buffer of the ``live_frame`` event that becomes the frame image (``"hologram"``); the
+        other buffers (``"phase_rad"``, ``"intensity_rel"`` computed by the service) are kept in
+        ``frame.meta["products"]``.
     subscription : object, optional
         For tests: anything with ``get(timeout)`` returning messages (``payload``, ``buffers``).
     """
@@ -374,13 +375,16 @@ class LiveSource:
             message = self._sub.get(timeout=0)
             if message is None:
                 return self._latest
-            image = (getattr(message, "buffers", {}) or {}).get(self.buffer)
+            buffers = dict(getattr(message, "buffers", {}) or {})
+            image = buffers.pop(self.buffer, None)
             if image is None:
                 continue
             data = dict(getattr(message, "payload", {}) or {})
             index = int(data.get("live_frame_id", self.received))
             self.received += 1
+            products = {k: np.array(v, copy=True) for k, v in buffers.items()}
             self._latest = _frame(image, index, source="live", time_utc=data.get("host_time_utc"),
+                                  products=products,
                                   **{k: v for k, v in data.items() if k != "host_time_utc"})
 
     def frames(self, *, start: int = 0, count: int | None = None) -> Iterator[Frame]:

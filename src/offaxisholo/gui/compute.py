@@ -40,6 +40,26 @@ class LocalCompute:
 
     location = "local"
 
+    def __init__(self):
+        self._session = None
+        self._session_key = None
+
+    def repropagate(self, key, hologram, background, config, z_m, propagation_index=None):
+        """Phase and intensity at ``z_m`` from the cached compensated field (z slider, L3).
+
+        ``key`` identifies frame, background and configuration; for the same key the kernel
+        session is kept and only the propagation runs again (``ReconstructionSession.result``).
+        Returns a ``ReconstructionResult``.
+        """
+        from ..realtime import ReconstructionSession
+
+        if self._session is None or self._session_key != key:
+            session = ReconstructionSession(config, metrics=False)
+            session.set_background([np.asarray(b) for b in background])
+            session.push(np.asarray(hologram))
+            self._session, self._session_key = session, key
+        return self._session.result(z=z_m, propagation_index=propagation_index)
+
     def demod(self, hologram, background, config, *, z_m=None, propagation_index=None,
               filter_mask=None):
         """All demodulation stages of one hologram (``realtime.preview.demod_preview``, K23)."""
@@ -47,6 +67,14 @@ class LocalCompute:
 
         return demod_preview(hologram, background, config, z=z_m,
                              propagation_index=propagation_index, filter_mask=filter_mask)
+
+    def spectrum(self, hologram):
+        """Centred ``log10 |FFT|`` of a raw hologram for display (live view without background).
+
+        Same formula as ``DemodPreview.log_spectrum`` (without the edge window).
+        """
+        image = np.asarray(hologram, dtype=float)
+        return np.fft.fftshift(np.log10(np.abs(np.fft.fft2(image)) + 1e-12))
 
     def unwrap(self, phase, method="fast2d"):
         """Spatial unwrapping (``realtime.unwrapping.unwrap``); ``"none"`` returns the input."""

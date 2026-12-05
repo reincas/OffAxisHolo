@@ -19,7 +19,7 @@ from typing import Any
 
 import numpy as np
 
-__all__ = ["ViewImage", "PreviewDisplay", "build_display", "region_stats", "order_from_point",
+__all__ = ["ViewImage", "PreviewDisplay", "build_display", "build_live_display", "region_stats", "order_from_point",
            "subpixel_peak", "SidebandInfo", "sideband_info", "derive_parameter_set",
            "next_version_id"]
 
@@ -97,6 +97,46 @@ def build_display(preview: Any, config: Any, *, unwrapped_phase: np.ndarray | No
         radius_px=radius,
         meta={"z_m": float(preview.z), "propagation_index": float(preview.propagation_index),
               **dict(getattr(preview, "meta", {}) or {})},
+    )
+
+
+def build_live_display(hologram: np.ndarray, spectrum: np.ndarray, products: Mapping[str, Any],
+                       *, config: Any = None, unwrapped_phase: np.ndarray | None = None
+                       ) -> PreviewDisplay:
+    """Views of a live frame whose phase and intensity were computed by the DHM service.
+
+    Without a configuration the axes are in pixels; the phase is the service's wrapped phase, or
+    ``unwrapped_phase`` when given.
+    """
+    if config is not None:
+        pitch = config.dhm.pixel_pitch_m
+        camera_px, axis = (pitch[1] * 1e6, pitch[0] * 1e6), "µm"
+    else:
+        camera_px, axis = (1.0, 1.0), "px"
+    hologram = np.asarray(hologram)
+    phase = products.get("phase_rad")
+    intensity = products.get("intensity_rel")
+    blank = np.full((2, 2), np.nan, dtype=np.float32)
+    if phase is not None:
+        scale = hologram.shape[0] / np.asarray(phase).shape[0]
+        crop_px = (camera_px[0] * scale, camera_px[1] * scale)
+    else:
+        crop_px = camera_px
+    title = "Phase (unwrapped)" if unwrapped_phase is not None else "Phase (wrapped, service)"
+    return PreviewDisplay(
+        hologram=ViewImage(hologram, camera_px, "counts", axis, title="Hologram (live)"),
+        spectrum=ViewImage(np.asarray(spectrum), (1.0, 1.0), "log10 |FFT|", "px", cmap="viridis",
+                           title="Spectrum"),
+        phase=ViewImage(np.asarray(unwrapped_phase if unwrapped_phase is not None else
+                                   (phase if phase is not None else blank)), crop_px, "rad", axis,
+                        cmap="viridis" if unwrapped_phase is not None else "twilight",
+                        title=title if phase is not None else "Phase (not sent by the service)"),
+        intensity=ViewImage(np.asarray(intensity if intensity is not None else blank), crop_px,
+                            "rel.", axis, title="Intensity (service)"),
+        mask=np.zeros(np.asarray(spectrum).shape, dtype=bool),
+        order_px=(0, 0),
+        radius_px=float("nan"),
+        meta={"live": True},
     )
 
 
