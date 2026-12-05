@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QFileDialog, QMessageBox
 
 from .compute import LocalCompute
 from .controller import ReconstructionController
+from .panels.analysis import AnalysisPanel
 from .panels.demod import DemodEditor
 from .panels.parameters import ParametersPanel
 from .panels.source import SourcePanel
@@ -39,6 +40,11 @@ class Workspace:
         window.add_dock(self.source, window.tr("Source"), "source", Qt.LeftDockWidgetArea)
         window.add_dock(self.parameters, window.tr("Parameters"), "parameters")
         window.add_dock(self.demod, window.tr("Sideband"), "sideband")
+        self.analysis = AnalysisPanel(self.controller, self.views, run_job=window.run_job,
+                                      operator=lambda: window.operator)
+        window.add_dock(self.analysis, window.tr("Analysis"), "analysis", Qt.BottomDockWidgetArea)
+        self.analysis.exported.connect(lambda path: window.show_status(
+            window.tr("Exported to ") + path))
         self.controller.display_ready.connect(self.views.show_display)
         self.controller.failed.connect(window.show_status)
         self.parameters.parameter_set_loaded.connect(self._on_parameter_set)

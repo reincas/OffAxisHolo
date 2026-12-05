@@ -105,6 +105,33 @@ class LocalCompute:
         return reconstruct_frames([np.asarray(f) for f in frames],
                                   [np.asarray(b) for b in background], config, **kwargs)
 
+    def radial_psd(self, values, pixel_um, *, n_bins=32):
+        """Radial PSD of a map (``analysis.spectral.radial_psd``, P15): (frequency 1/µm, PSD)."""
+        from ..analysis.spectral import radial_psd
+
+        return radial_psd(np.asarray(values, dtype=float), pixel_um, n_bins=n_bins)
+
+    def averaged_with_stability(self, frames, background, config, *, z_m=None, progress=None,
+                                cancel=None):
+        """Averaged reconstruction of a stack with the stability map (K24)."""
+        return self.reconstruct(frames, background, config,
+                                outputs=("phase", "intensity_rel", "stability"), z_m=z_m,
+                                progress=progress, cancel=cancel)
+
+    def frame_fields(self, frames, background, config, *, z_m=None, progress=None, cancel=None):
+        """Complex field of every frame (one reconstruction per frame) for the probes (K25)."""
+        fields = []
+        for i, frame in enumerate(frames):
+            if cancel is not None and getattr(cancel, "is_set", lambda: False)():
+                from ..progress import OperationCancelled
+
+                raise OperationCancelled("cancelled")
+            result = self.reconstruct([frame], background, config, outputs=("field",), z_m=z_m)
+            fields.append(np.asarray(result.field))
+            if progress is not None:
+                progress((i + 1) / len(frames), f"frame {i + 1} / {len(frames)}")
+        return fields
+
     def probe_series(self, fields, points_yx, **kwargs):
         """``realtime.probes.probe_series`` (K25)."""
         from ..realtime.probes import probe_series
