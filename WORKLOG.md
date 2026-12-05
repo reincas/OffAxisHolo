@@ -852,3 +852,13 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** GUI venv: tests/gui → 45 passed
 - **Commits:** 496f2f9 6d95e13 
 - **Follow-ups:** –
+
+### 2026-12-05 13:34 CET — [L14] Remote computation for embedded use
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/gui/{compute,controller,display,app}.py`
+  - `tests/gui/test_panel_remote.py` (new), `test_models.py`
+  - `TODO.md`: L14 moved to Done
+- **Tests:** GUI venv: tests/gui → 51 passed
+- **Commits:** 981c5fb 232cf6a 
+- **Follow-ups:** nanofactorysystem T199 embeds the views with RemoteCompute
