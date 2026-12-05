@@ -164,27 +164,6 @@ wish list in its `todo.txt`).
   - Status 2026-12-04: the prerequisites are done (DHMConnect `ed4c3ae`, MIRA `2065a9e`: both tests use `wavelength_m` /
     `pixel_pitch_m`). Open: the maintainer's decision on removing `renamed_fields` and the old JSON keys.
 
-- [ ] L14: Remote computation for embedded use on the Work-PC (GUI-E2) [phase: 6]
-  - Priority: medium
-  - Size: M
-  - Depends on: L9, DHMConnect DL-A12, DL-C4
-  - Background: decision GUI-E2 (2026-12-02): the nanofactorysystem system GUI may embed these views (nanofactorysystem
-    T199), but nothing is computed on the Work-PC. This extends O8: an image source may also offer "compute this view
-    with these parameters".
-  - Done when: an `ImageSource` declares its compute capability (`local` / `remote` / `none`); the views ask the
-    source for z re-propagation, demodulation preview, unwrapping, stability map and probe series; the remote adapter
-    forwards them to the DHM service (DL-A12) with the newest-request-wins rule; the setting `compute = "remote_only"`
-    makes every local reconstruction call raise; tested against `dhmconnect.testing`.
-  - Decided 2026-12-02 (maintainer): started on its own, the GUI computes on the PC that starts it (local is the
-    default on every PC); remote computation is used when the GUI is embedded in the system GUI on the Work-PC or
-    when the user chooses it. Observers may request remote previews (DHMConnect DL-A12).
-  - Note (2026-12-04, DHMConnect DL-B14 / DL-C4): both sides exist. The remote adapter calls
-    `DhmServiceClient.previews` (`repropagate`, `demod`, `unwrap`, `stability`, `probe_series`; sources
-    `job_source` / `product_source` / `products_source` / `live_source` or the frames themselves); `wait=False`
-    gives a `PreviewRequest` for a GUI timer, an older request raises `PreviewSuperseded`. Test service:
-    `dhmconnect.testing.InProcessService(previews=True)`. A drawn sideband filter is refused on the real engine
-    until K30. Details: DHMConnect `docs/CLIENT.md` "GUI previews", `docs/PREVIEW_COMMANDS.md` §6.
-
 - [ ] L15: Optional EXE of the offline viewer (GUI-E8) [phase: 6]
   - Priority: low
   - Size: S
@@ -386,6 +365,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Done
 
+- [x] L14: Remote computation for embedded use on the Work-PC (GUI-E2) — 2026-12-05 — sources declare `compute` (`local` / `remote` / `none`); `RemoteCompute` sends demodulation, z re-propagation, unwrapping, display spectrum and stability map to the DHM service (`client.previews`, newest request wins); `make_compute("remote_only")` makes every local computation raise; tested against `dhmconnect.testing.InProcessService(previews=True)`; `offaxisholo-gui --compute remote_only --host …`. Remote probe series need a service source (not sent fields) — commits: `981c5fb` `232cf6a` .
 - [x] L4: Experiment browser — 2026-12-05 — `gui/panels/browser.py`: tree substrate / experiment → structure → capture (phase, layer) from K12, stored products shown, frames (file or raw archive) loaded with an optional background capture, captures reconstructed again with frame count and selection policy, batch export per capture — commits: `496f2f9` `6d95e13` .
 - [x] L12: Averaging, stability-map and point-probe panels — 2026-12-05 — analysis dock tabs Stability (averaged stack next to the K24 stability map with threshold overlay) and Probes (points on the phase view, unwrapped series, circular mean / std / drift in a frame window, from the stack or appended live), exports through `export_bundle` — commits: `97e2c11` `5ea98ba` .
 - [x] L13: Line profiles and spectrum analysis — 2026-12-05 — analysis dock tab Profile (line of the phase view on phase / height or intensity, band width) and PSD (radial PSD of P15, log-log, three limits that cannot cross), both exported with metadata — commits: see L12.

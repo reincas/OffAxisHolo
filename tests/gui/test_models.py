@@ -22,3 +22,16 @@ def test_json_round_trip_ignores_unknown_and_fills_defaults():
     assert AppState.from_json(data) == state
     restored = AppState.from_json({"operator": "", "recent_files": "bad"})
     assert restored.operator and restored.recent_files == []
+
+
+def test_command_line_compute_modes():
+    import pytest
+
+    pytest.importorskip("PySide6")
+    pytest.importorskip("nfqt")
+    from offaxisholo.gui.app import parse_args
+
+    assert parse_args(["offaxisholo-gui"]).compute == "local"
+    args = parse_args(["offaxisholo-gui", "--compute", "remote_only", "--host", "dhm", "-style",
+                       "fusion"])
+    assert (args.compute, args.host, args.port) == ("remote_only", "dhm", 27183)

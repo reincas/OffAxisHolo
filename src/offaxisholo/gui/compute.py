@@ -14,11 +14,22 @@ No Qt here.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
+from dataclasses import field as dc_field
 from typing import Any, Protocol
 
 import numpy as np
 
-__all__ = ["ComputeBackend", "LocalCompute"]
+__all__ = ["ComputeBackend", "LocalCompute", "RemoteCompute", "RemotePreview", "RemoteOnlyError",
+           "make_compute", "COMPUTE_MODES"]
+
+#: ``local`` (default when started on its own), ``remote`` (DHM service, falls back to nothing
+#: locally), ``remote_only`` (every local call raises; embedded in the system GUI, GUI-E2).
+COMPUTE_MODES = ("local", "remote", "remote_only")
+
+
+class RemoteOnlyError(RuntimeError):
+    """A local computation was requested although the GUI runs with ``compute="remote_only"``."""
 
 
 class ComputeBackend(Protocol):
@@ -137,3 +148,143 @@ class LocalCompute:
         from ..realtime.probes import probe_series
 
         return probe_series(fields, points_yx, **kwargs)
+
+
+class _Forbidden:
+    """Every attribute access raises :class:`RemoteOnlyError` (``compute="remote_only"``)."""
+
+    location = "none"
+
+    def __getattr__(self, name):
+        raise RemoteOnlyError(f"local computation '{name}' refused: this GUI runs with "
+                              f"compute='remote_only' (GUI-E2); computations go to the DHM service")
+
+
+@dataclass
+class RemotePreview:
+    """The stages of a remote ``preview.demod`` in the shape of ``DemodPreview`` (no field)."""
+
+    hologram: np.ndarray
+    log_spectrum: np.ndarray
+    mask: np.ndarray
+    order_px: tuple
+    phase: np.ndarray
+    intensity: np.ndarray
+    z: float
+    propagation_index: float
+    field: np.ndarray | None = None
+    meta: dict = dc_field(default_factory=dict)
+
+
+class RemoteCompute:
+    """Requests forwarded to the DHM service (``DhmServiceClient.previews``, DL-A12 / DL-C4).
+
+    The newest request of each kind wins on the client side (``PreviewSuperseded`` for older
+    ones); the GUI's ``LatestOnly`` worker adds the same rule. Background, parameter set and the
+    GPU stay on the DHM-PC; only the frames shown (or a source reference) are sent.
+
+    Parameters
+    ----------
+    previews : dhmconnect.client.PreviewClient
+        ``client.previews`` of a connected client (observer role is enough, DL-A12).
+    source : mapping, optional
+        A preview source (``job_source``, ``product_source``, ``live_source``); when given it is
+        used instead of sending the frames.
+    allow_local : bool
+        With False (``remote_only``) nothing falls back to the local core.
+    """
+
+    location = "remote"
+
+    def __init__(self, previews: Any, *, source: Any = None, allow_local: bool = False):
+        self.previews = previews
+        self.source = source
+        self.local = LocalCompute() if allow_local else _Forbidden()
+
+    def _src(self, frames):
+        return ({"source": self.source} if self.source is not None
+                else {"frames": np.asarray(frames)})
+
+    def demod(self, hologram, background, config, *, z_m=None, propagation_index=None,
+              filter_mask=None):
+        """``preview.demod`` with the stages the views need."""
+        order = None
+        if config is not None and config.demod.order is not None:
+            fx, fy = config.demod.order
+            center = config.demod.size // 2
+            order = [int(center + fy), int(center + fx)]
+        result, buffers = self.previews.demod(
+            **self._src(hologram), order_px=order, filter_mask=filter_mask,
+            z_um=None if z_m is None else z_m * 1e6,
+            stages=["log_spectrum", "filter_mask", "phase", "intensity"])
+        phase = buffers.get("phase_rad")
+        return RemotePreview(
+            hologram=np.asarray(hologram), log_spectrum=np.asarray(buffers["log_spectrum"]),
+            mask=np.asarray(buffers["filter_mask"]), order_px=tuple(result["order_px"]),
+            phase=np.asarray(phase),
+            intensity=np.asarray(buffers.get("intensity_rel", np.full_like(phase, np.nan))),
+            z=float(result.get("z_um") or 0.0) * 1e-6,
+            propagation_index=float(result.get("propagation_index", 1.0)),
+            meta={"remote": True, "config_hash": result.get("config_hash"),
+                  "parameter_set_id": result.get("parameter_set_id"),
+                  "pixel_um": result.get("pixel_um"), "downsample": result.get("downsample")})
+
+    def repropagate(self, key, hologram, background, config, z_m, propagation_index=None):
+        """``preview.repropagate`` → object with ``phase_rad`` and ``intensity_rel``."""
+        result, buffers = self.previews.repropagate(**self._src(hologram),
+                                                    z_um=float(z_m or 0.0) * 1e6)
+        return _Result(np.asarray(buffers["phase_rad"]), np.asarray(buffers["intensity_rel"]),
+                       result)
+
+    def unwrap(self, phase, method="fast2d"):
+        """``preview.unwrap`` of a sent phase map."""
+        if method == "none":
+            return np.asarray(phase)
+        _, buffers = self.previews.unwrap(phase_rad=np.asarray(phase, dtype=np.float32),
+                                          method=method)
+        return np.asarray(buffers["phase_unwrapped_rad"])
+
+    def spectrum(self, hologram):
+        """Log spectrum of a live hologram (``preview.demod`` stage ``log_spectrum``)."""
+        _, buffers = self.previews.demod(**self._src(hologram), stages=["log_spectrum"])
+        return np.asarray(buffers["log_spectrum"])
+
+    def averaged_with_stability(self, frames, background, config, *, z_m=None, progress=None,
+                                cancel=None):
+        """``preview.stability`` (the averaged phase stays on the DHM-PC)."""
+        result, buffers = self.previews.stability(**self._src(np.stack(frames)))
+        stability = np.asarray(buffers["stability"])
+        return _Result(np.full(stability.shape, np.nan, np.float32), None, result,
+                       stability=stability)
+
+    def probe_series(self, fields, points_yx, **kwargs):
+        """Probes need frames on the service: use a source; local fields are refused."""
+        raise RemoteOnlyError("remote probe series need a service source (job / products); "
+                              "the GUI does not send reconstructed fields")
+
+    def __getattr__(self, name):
+        # calibrate_order, radial_psd, reconstruct, frame_fields … have no remote preview
+        return getattr(self.local, name)
+
+
+class _Result:
+    """Minimal result of a remote preview (``phase_rad``, ``intensity_rel``, ``stability``)."""
+
+    def __init__(self, phase_rad, intensity_rel, result, stability=None):
+        self.phase_rad = phase_rad
+        self.intensity_rel = intensity_rel
+        self.stability = stability
+        self.pixel_um = tuple(result.get("pixel_um") or (1.0, 1.0))
+        self.config_hash = result.get("config_hash", "")
+        self.meta = dict(result)
+
+
+def make_compute(mode: str = "local", previews: Any = None, *, source: Any = None) -> Any:
+    """Compute backend for a mode of :data:`COMPUTE_MODES`."""
+    if mode not in COMPUTE_MODES:
+        raise ValueError(f"unknown compute mode {mode!r}; use one of {COMPUTE_MODES}")
+    if mode == "local":
+        return LocalCompute()
+    if previews is None:
+        raise ValueError(f"compute mode {mode!r} needs a DHM service client (client.previews)")
+    return RemoteCompute(previews, source=source, allow_local=(mode == "remote"))
