@@ -1,6 +1,10 @@
 # Software plan — real-time feedback 2PP system: overview
 
-Status: v0.4, 2026-11-18. v0.3 (2026-11-16) plus the results of the decision session of 2026-11-17/18
+Status: v0.5, 2026-12-05: v0.4 plus the GUI decisions GUI-E1–E11 of 2026-12-02 (§12: shared Qt package
+`nfqt`, its dependency edges, "nothing is computed on the Work-PC", `mira.gui`, UI metadata, delivery,
+English UI); the coordinate frames of T183 follow after the lab check A9.7.
+
+v0.4, 2026-11-18. v0.3 (2026-11-16) plus the results of the decision session of 2026-11-17/18
 between the maintainer and Claude: all global decisions G3–G10 are taken, the distribution across the
 PCs is new (G5-new with N1–N7), the group protocol and the stitched `LayerProduct` are defined, and the
 target is **Release V1.0** (= everything decided in that session). Top criterion for V1.0: **works
@@ -19,6 +23,7 @@ file and in the "Decided" tables of the four `TODO.md` files.
 | DHMConnect | `dhmconnect` | `main` | `DL-…` | `TODO.md` |
 | NanoFactorySystem_automated | `nanofactorysystem` | `main_HR` | `T…`, `F…` | `TODO.md`, `future_todo.md` |
 | MIRA | `mira` | `main` | `MI-…` | `TODO.md` |
+| nfqt (shared Qt blocks, GUI-E1) | `nfqt` | `main` | `Q…` | `TODO.md` |
 
 Decision IDs: global `G…`; repository decisions `M…` (MIRA), `O…` (OffAxisHolo), `D…` (DHMConnect);
 design documents of nanofactorysystem: `SI1–SI4` (`DHM_SERVICE_INTEGRATION.md`, formerly D1–D4),
@@ -101,10 +106,13 @@ dhmconnect.server    --> offaxisholo, mira (mira optional)
 offaxisholo.gui      --> dhmconnect.client (optional extra, only as one "image source" adapter)
 mira                 --> offaxisholo (optional; fieldops formulas imported or mirrored with a parity test)
 offaxisholo core     --> none of the others
+nanofactorysystem.gui --> offaxisholo.gui, mira.gui (optional, embedded views; GUI-E2)
+offaxisholo.gui, mira.gui, nanofactorysystem.gui --> nfqt (GUI-E1)
+nfqt                 --> none of the four (PySide6, pyqtgraph only)
 ```
 
 No cycles. The test suite of every package passes without the other three installed (optional imports,
-fakes, vendored example messages).
+fakes, vendored example messages); GUI tests are skipped without the Qt packages and `nfqt`.
 
 ## 5. Shared contracts (home: `dhmconnect/schemas/`, DL-A3)
 
@@ -277,3 +285,21 @@ sizes from a paper on DHM architectures (provided by the maintainer); more desig
 maps ≤ 50 nm); speckle: selection of bad captures, adaptive capture pattern; offload the controller (F16) to
 the DHM-PC; raise the Python version of all PCs together and the Work-PC to Windows 11 (after consulting
 Aerotech / INtime); optional 2.5/10 GbE card; in-depth code optimisation once everything is in use.
+
+## 12. GUIs (v0.5, decisions GUI-E1–E11 of 2026-12-02)
+
+| ID | Decision | Where |
+|---|---|---|
+| GUI-E1 | Shared Qt blocks live in their own repository `nfqt` (jobs, live frame pump, event bridge, image view with physical axes, parameter forms from dataclass metadata, bounded limit lines, log dock, session, export bundle, main-window frame `AppWindow`). The three GUIs build on it; it imports none of the four packages. | `nfqt` (Q…), OffAxisHolo L10 |
+| GUI-E2 | Nothing is computed on the Work-PC (extends O8): the system GUI embeds the OffAxisHolo and MIRA views with a remote source; display operations that need computation (demodulation, re-propagation, unwrapping, stability, comparisons) are preview requests to the DHM service. | nanofactorysystem T199, OffAxisHolo L14, DHMConnect DL-A12 / DL-C4 |
+| GUI-E3 | `mira.gui` is a small program of its own (`mira-gui`: Deviation, Registration, Surface). | MIRA MI-90 … MI-95 |
+| GUI-E4 | UI metadata in `dataclasses.field(metadata={"ui": …})` with the same keys in all libraries (`UI_KEYS`); typed fronts of the free settings dicts; units in field names. | nanofactorysystem T186, OffAxisHolo K26, MIRA MI-98 |
+| GUI-E7 | Sub-pixel carrier only as a study; the kernel default stays. | OffAxisHolo P20 |
+| GUI-E8 | Delivery with `uv`; an EXE only for the offline viewers (optional). | OffAxisHolo L15, MIRA MI-95 |
+| GUI-E9 | English UI, every visible text through `tr()`. | all GUIs |
+| GUI-E10 | The colleague's GUI code is a template for version 0, never copied 1:1 ("Adapted from …" notes). | all GUIs |
+| GUI-E11 | A system-wide coordinate convention is documented and checked, nothing fundamental is changed; display axes are not taken into account for now. The coordinate frames are added here after T183 (lab check A9.7). | nanofactorysystem T183, F44 |
+
+Rules that follow: a GUI never moves hardware on its own when a session is restored (only offers the last
+source again); long operations run in `nfqt.jobs.Job` with progress and cancel; every export carries
+`method`, `limitations`, operator and versions (`nfqt.export.export_bundle`).
