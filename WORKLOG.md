@@ -794,3 +794,24 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** GUI venv: tests/gui + tests/test_import_hygiene.py → 53 passed
 - **Commits:** `cf37b41`, `05351d7`
 - **Follow-ups:** the mask size is not written to the parameter set (contract mask mapping: circle size_px only, K9)
+
+### 2026-12-05 13:25 CET — [L3] Offline analysis
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/gui/{export,workspace}.py` (new), `gui/panels/parameters.py` (new)
+  - `src/offaxisholo/gui/{compute,controller,display,app}.py`: re-propagation, workspace
+  - `tests/gui/test_panel_workspace.py` (new)
+  - `TODO.md`: L3 moved to Done
+- **Tests:** GUI venv: tests/gui + tests/test_import_hygiene.py → 61 passed (live against the simulated DHMConnect service)
+- **Commits:** `d450d97`, `53754e4`, `d23ab02`, `e0b3fda`
+- **Follow-ups:** with a remote source the z slider goes through L14
+
+### 2026-12-05 13:25 CET — [L5] Live mode
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/gui/live.py` (new), `gui/panels/source.py` (new)
+  - `src/offaxisholo/gui/sources.py`: live products
+  - `TODO.md`: L5 moved to Done
+- **Tests:** GUI venv: tests/gui + tests/test_import_hygiene.py → 61 passed (live against the simulated DHMConnect service)
+- **Commits:** `d450d97`, `2f26330`, `e0b3fda`
+- **Follow-ups:** real source after DHMConnect DL-H1 / DL-H2 (lab)

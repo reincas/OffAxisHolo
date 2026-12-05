@@ -146,19 +146,6 @@ Legacy to review, not to extend: repository `DHM_User_Interface` (PyQt5; `Recons
 `front_end.py` and `panels.py` for offline reconstruction, `DHM_GUI/` for capture with stage control,
 wish list in its `todo.txt`).
 
-- [ ] L3: Offline analysis [phase: 6]
-  - Priority: medium
-  - Size: L
-  - Depends on: L2, K6
-  - Done when:
-    - hologram and background files (tif, png, zdc) can be opened; a parameter panel bound to the
-      configuration classes covers parameter set, order calibration, crop, mask, regularisation, a z
-      slider that re-propagates from the cached compensated field, and the unwrapping method;
-    - images and arrays are exported with a JSON metadata file that contains the configuration hash.
-  - Note (2026-12-02, colleague practice C1): the export metadata also states `method` and `limitations` (e.g. the
-    unwrapping method and where it is unreliable); the z slider computes locally only for a local source, with a
-    remote source it goes through L14.
-
 - [ ] L4: Experiment browser [phase: 6]
   - Priority: medium
   - Size: L
@@ -167,16 +154,6 @@ wish list in its `todo.txt`).
     - `experiment.h5` opens read-only through K12 as a tree substrate → experiment → structure →
       capture with phase and layer; stored products are shown; captures can be reconstructed again from
       stored holograms or the raw archive with other frame counts and selection policies; batch export.
-
-- [ ] L5: Live mode [phase: 6]
-  - Decided 2026-12-05 (maintainer, L0 G1): part of version 0; developed and tested against the simulated service (`dhmconnect.testing`), the real source follows DL-H1 / DL-H2.
-  - Priority: medium
-  - Size: L
-  - Depends on: L2, L9, DL-B10, DL-C1 (observer role, live socket 27185)
-  - Done when:
-    - a connection dialog and status bar (service state, queue, dropped frames, background age) work
-      through `dhmconnect.client`; live hologram, spectrum, phase and intensity are shown with frame rate
-      and latency; a warning appears when no service is reachable and the simulated service is used.
 
 - [ ] L7: GUI tests [phase: 6]
   - Priority: medium
@@ -443,6 +420,8 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Done
 
+- [x] L5: Live mode — 2026-12-05 — `SourcePanel` connects to the DHM service as observer (host / port; status: state, queue, dropped frames, background age; frame rate and latency) through `LiveSource` + `nfqt.FramePump`; live hologram, spectrum and the service's phase / intensity are shown; without a service the simulated `dhmconnect.testing` service can be used and a red warning marks the data as simulated (G1) — commits: `d450d97`, `2f26330`, `e0b3fda`.
+- [x] L3: Offline analysis — 2026-12-05 — files (tif / png / npy / zdc, videos) and backgrounds open from the source panel; `ParametersPanel` with parameter set (uncalibrated sets are calibrated on the open frames, never changed on disk), demodulation and compensation forms from the metadata, eps_rel, z slider re-propagating the cached compensated field, unwrapping method, phase / height view; `export_reconstruction` writes a new bundle with config_hash, method and limitations; assembled in `gui/workspace.py` — commits: `d450d97`, `53754e4`, `d23ab02`, `e0b3fda`.
 - [x] L11: Demodulation calibration editor — 2026-12-05 — `gui/panels/demod.py`: drag / resize the filter circle, double click or auto-calibrate (`calibrate_order`); mask shape, radius, feather; integer order, sub-pixel peak as diagnosis (GUI-E7), distance to DC, largest radius without overlap; saves a new parameter-set version with the order calibration (G3, never overwrites); computation through K23 — commits: `cf37b41`, `05351d7`.
 - [x] L2: Image views — 2026-12-05 — `gui/panels/views.py` (hologram, log spectrum with mask / order / circle, phase, intensity; phase and intensity linked; colour maps, colour bars with units, histograms; region statistics; line profile) on `gui/controller.py` (one `LatestOnly` compute worker, ~150 ms delay) and `gui/display.py`; unwrapped phase by default (G4) — commits: `6973eab`, `5ca4116`, `05351d7`.
 - [x] L9: "Image source" input abstraction (O8) — 2026-12-05 — `gui/sources.py`: `ImageSource` protocol (frames + metadata, no control) with `ArraySource`, `FileSource` (tif / png / npy / zdc), `VideoSource`, `ReplaySource` (`experiment.h5` capture, raw archive), `RawArchiveSource`, `LiveSource` (DHMConnect live socket, observer); pattern for other devices in the module doc; views driven by a synthetic `ArraySource` in `tests/gui/test_views.py` — commits: `b88edf4`, `62b28ed`, `05351d7`.
