@@ -146,16 +146,6 @@ Legacy to review, not to extend: repository `DHM_User_Interface` (PyQt5; `Recons
 `front_end.py` and `panels.py` for offline reconstruction, `DHM_GUI/` for capture with stage control,
 wish list in its `todo.txt`).
 
-- [ ] L1: Application skeleton [phase: 6]
-  - Priority: medium
-  - Size: M
-  - Depends on: L0, B3
-  - Done when:
-    - a main window with dock layout, persistent settings, log pane, worker infrastructure and operator
-      name starts; an import hygiene test shows that the core never imports the GUI.
-  - Note (2026-12-02): also depends on L10; the window, worker, log dock and session come from `nfqt`; all UI text
-    goes through `tr()` (GUI-E9).
-
 - [ ] L2: Image views [phase: 6]
   - Priority: medium
   - Size: L
@@ -485,6 +475,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Done
 
+- [x] L1: Application skeleton — 2026-12-05 — `offaxisholo.gui.app.MainWindow` with docks (layout in `QSettings`), log dock, editable operator (G8), progress / cancel, session (`nfqt.session`) and `run_job` (one `nfqt` job per area); entry point `offaxisholo-gui`; models without Qt; hygiene test: the core never imports the GUI — commits: `fd3d1ad`, `ed65c96`, `4ecbf66`.
 - [x] L10: Create the shared Qt package `nfqt` (GUI-E1) — 2026-12-05 — repository `Code/nfqt` (base `main`): `pyproject.toml`, `CLAUDE.md`, `TODO.md`, `WORKLOG.md`; blocks `jobs.Job` / `LatestOnly`, `live.FramePump`, `events.QtEventBridge`, `image.ImageView` / `LineProfile`, `forms.ParamForm`, `plots.BoundedLines`, `docks.LogDock`, `session`, `export.export_bundle`; 36 offscreen pytest-qt tests; imports no repository; listed in `_system/CLAUDE.md` (master plan: with T200) — commits: nfqt `faf407e`, `34211ca`, `0db7382`, `811e947`.
 - [x] L0: Design the GUI — 2026-12-05 — `docs/gui/DESIGN.md` approved by the maintainer with decisions G1–G8 (live mode in version 0 against the simulated service, unwrapped phase by default, legacy GUI review skipped for now); L10, L1, L9 and the rest of phase 6 can start — commits: see branch `docs/gui-design-approval`.
 - [x] P14: LaTeX export of functions — 2026-12-04 — latexify-py evaluated: usable only for one-expression functions (the package functions are refused or render badly, no Python 3.14 wheel); `tools/latex_formulas.py` renders formula twins of the core formulas with paper symbols, and a test checks every twin against the code (`docs/latex_export.md`) — commits: `56aab12`.
