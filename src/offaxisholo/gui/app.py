@@ -256,15 +256,39 @@ class MainWindow(QMainWindow):
                                   "offaxisholo ") + __version__)
 
 
+def parse_args(argv: list[str]) -> Any:
+    """Command line of ``offaxisholo-gui`` (Qt options are left to Qt)."""
+    import argparse
+
+    parser = argparse.ArgumentParser(prog=APP_NAME, description="OffAxisHolo GUI")
+    parser.add_argument("--compute", choices=("local", "remote", "remote_only"), default="local",
+                        help="where computations run (default local; remote = DHM service, "
+                             "remote_only refuses every local computation, GUI-E2)")
+    parser.add_argument("--host", default="192.168.22.2", help="DHM service host for remote")
+    parser.add_argument("--port", type=int, default=27183, help="DHM service command port")
+    args, _qt = parser.parse_known_args(argv[1:])
+    return args
+
+
 def main(argv: list[str] | None = None) -> int:
     """Entry point ``offaxisholo-gui``."""
-    app = QApplication.instance() or QApplication(list(sys.argv if argv is None else argv))
+    argv = list(sys.argv if argv is None else argv)
+    args = parse_args(argv)
+    app = QApplication.instance() or QApplication(argv)
     app.setOrganizationName(ORG_NAME)
     app.setApplicationName(APP_NAME)
     logging.basicConfig(level=logging.INFO)
     window = MainWindow()
+    from .compute import make_compute
     from .workspace import build_workspace
 
-    build_workspace(window)
+    compute = None
+    if args.compute != "local":
+        from .live import connect
+
+        connection = connect(args.host, args.port)
+        compute = make_compute(args.compute, connection.client.previews)
+        window.remote_connection = connection
+    build_workspace(window, compute)
     window.show()
     return app.exec()

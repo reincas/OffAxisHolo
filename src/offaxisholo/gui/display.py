@@ -72,6 +72,9 @@ def build_display(preview: Any, config: Any, *, unwrapped_phase: np.ndarray | No
     crop = config.crop_pitch
     camera_px = (pitch[1] * 1e6, pitch[0] * 1e6)
     crop_px = (crop[1] * 1e6, crop[0] * 1e6)
+    remote_pixel = (getattr(preview, "meta", {}) or {}).get("pixel_um")
+    if remote_pixel:  # a remote preview may be reduced (downsample): use the service's pixel
+        crop_px = (float(remote_pixel[0]), float(remote_pixel[1]))
 
     phase = np.asarray(preview.phase)
     title, unit = "Phase (wrapped)", "rad"

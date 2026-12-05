@@ -157,7 +157,7 @@ class ReconstructionController(QObject):
             return self.tr("Load a parameter set (Source ▸ Parameter set…).")
         if self.config.demod.order is None:
             return self.tr("Calibrate the first order (Auto-calibrate or drag it on the spectrum).")
-        if not self.background:
+        if not self.background and getattr(self.compute, "location", "local") != "remote":
             return self.tr("Load background frames (Source ▸ Background…); the reconstruction "
                            "divides by the background field.")
         return ""
@@ -187,7 +187,7 @@ class ReconstructionController(QObject):
         state_key = self.state_key()
         reuse = (self.last_preview is not None and state_key == self._last_state_key
                  and self.filter_mask is None and hasattr(self.compute, "repropagate"))
-        args = (np.asarray(self.frames[self.frame_index].image), list(self.background),
+        args = (np.asarray(self.frames[self.frame_index].image), list(self.background or []),
                 self.config, self.z_m, self.phase_mode, self.unwrap_method, self.delta_n,
                 self.filter_mask, state_key, self.last_preview if reuse else None)
         self._runner.submit(key, self._compute, *args)
