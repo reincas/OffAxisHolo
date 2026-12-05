@@ -745,3 +745,11 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** none (documentation only)
 - **Commits:** `b833d25` docs(gui): approve the GUI design with the maintainer's decisions [L0]
 - **Follow-ups:** L10 (nfqt) and L1 can start
+
+### 2026-12-05 13:04 CET — [L10] Create the shared Qt package `nfqt`
+- **Status:** done
+- **Changes:**
+  - `TODO.md`: L10 moved to Done (work happened in the repository `Code/nfqt`, see its WORKLOG)
+- **Tests:** nfqt: 36 passed (offscreen pytest-qt)
+- **Commits:** nfqt `faf407e`, `34211ca`, `0db7382`, `811e947`
+- **Follow-ups:** L1 (skeleton) builds on nfqt; the master plan entry comes with nanofactorysystem T200
