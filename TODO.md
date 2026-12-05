@@ -162,6 +162,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
   - Priority: low | Size: M | Depends on: –
   - Done when: `DataLoader` is checked for sufficiency, accepts `np.ndarray` input, and compares `.zdc`
     containers as the old docker script did; tests on small fixtures.
+  - Partial 2026-12-05 (`bf4c89a`): array input done (same preparation as image files). Open: the `.zdc` container comparison — needs a description of what the old docker script compared (maintainer).
 
 - [ ] P2: Use the scidatacontainer `StructureContainer` in the library [phase: B]
   - Priority: low | Size: M | Depends on: –
