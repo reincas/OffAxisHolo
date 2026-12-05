@@ -915,3 +915,13 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** `tests/test_image_export.py` + `tests/test_import_hygiene.py` 31 passed
 - **Commits:** `3f1f7ba` feat(io): export maps as image data without matplotlib [P6]
 - **Follow-ups:** plot rework in the style of the visualization scripts (needs the maintainer's style choice)
+
+### 2026-12-05 21:44 CET — [P1] DataLoader array input
+- **Status:** partial (container comparison open)
+- **Changes:**
+  - `src/offaxisholo/io/loader.py`: numpy array input, shared `_prepare_image`
+  - `tests/test_loader_array.py` (new): 3 tests
+  - `TODO.md`: P1 status
+- **Tests:** new tests + `tests/test_offline_golden.py` + import hygiene 37 passed
+- **Commits:** `bf4c89a` feat(io): accept numpy arrays in DataLoader [P1]
+- **Follow-ups:** what the old docker script compared in `.zdc` containers (maintainer)
