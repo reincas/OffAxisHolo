@@ -88,6 +88,8 @@ All decisions O1–O11 and the global decisions that block todos here were taken
 | G10 | 2026-11-18 | SA1 a-priori mask (default) from `occupied_um` + `pose_tolerance_um` (context) + `optical_margin_um` (parameter set), rasterised by a helper here (K19); SA3 no second pass; SA4 `reference_source` ladder; SA5 this package only aligns the frames of one measurement. |
 | DL-A3 b | 2026-11-18 | `intensity` → `intensity_rel` = I_object / I_background (dimensionless, 1.0 = empty substrate), because compensation divides the fields (K16). |
 | GUI-E1–E11 | 2026-12-02 | GUI decisions after the review of the colleague's GUI software (`Code/Output_Software/40_Offene_Entscheidungen.md`): shared Qt blocks in an own repository `nfqt` (E1 → L10); the nanofactorysystem system GUI may embed this GUI's views, but nothing is computed on the Work-PC: display operations that need computation go to the DHM service (E2 → L14, extends O8); UI metadata via `dataclasses.field(metadata=…)` (E4 → K26); subpixel carrier only as a study (E7 → P20); uv by default, EXE only for the offline viewer (E8 → L15); English UI with `tr()` (E9); the colleague allowed reuse of his code as template for version 0, never a 1:1 copy (E10); E11: a system-wide coordinate convention is only documented and checked (nanofactorysystem T183, F44); display axes are not taken into account for now and nothing fundamental is changed (maintainer, 2026-12-02). |
+| K28 | 2026-12-05 | Only the new names are written (already so); the old JSON keys `z`, `wavelength`, `pixel_pitch` stay readable for old files; the Python aliases (`renamed_fields`, old keyword arguments) are removed after one release with the warning. |
+| P20 | 2026-12-05 | Study wanted: synthetic part now, real part with K9 / real series; the default stays unchanged until a decision on the result. |
 
 ## Open
 
@@ -262,6 +264,7 @@ wish list in its `todo.txt`).
     `Code/nfqt` (base branch `main`, so far only LICENSE and README); the skeleton is built when L10 starts.
 
 - [ ] K28: Remove the deprecated field names `z`, `wavelength`, `pixel_pitch` (found during K26) [phase: 6]
+  - Decided 2026-12-05 (maintainer): Only the new names are written (already so); the old JSON keys `z`, `wavelength`, `pixel_pitch` stay readable for old files; the Python aliases (`renamed_fields`, old keyword arguments) are removed after one release with the warning.
   - Priority: low
   - Size: S
   - Depends on: K26; DHMConnect and MIRA switched to the new names
@@ -394,6 +397,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
     background compensation; source: `docs/reconstruction_order.md` §6.
 
 - [ ] P20: Study subpixel carrier and residual tilt (GUI-E7) [phase: B]
+  - Decided 2026-12-05 (maintainer): Study wanted: synthetic part now, real part with K9 / real series; the default stays unchanged until a decision on the result.
   - Priority: low | Size: S | Depends on: K9
   - Done when: a tool in `tools/` compares the integer roll of the first order with a subpixel order estimate plus
     removal of the residual tilt (Deggsign's automatic sideband) on synthetic and real holograms, judged by the
