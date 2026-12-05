@@ -184,6 +184,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
   - Done when: single-image and height plots are reworked in the style of the visualization scripts, and
     images can be exported directly as PNG / TIFF data without matplotlib (usable as data points like a
     captured hologram).
+  - Partial 2026-12-05 (`3f1f7ba`): data export without matplotlib done (`io/image_export.py`, float32 TIFF / 16-bit PNG with sidecar scale). Open: rework of the single-image and height plots in the style of the visualization scripts (style decision of the maintainer).
 
 - [ ] P10: Further GPU vendors [phase: B]
   - Priority: low | Size: L | Depends on: K14
