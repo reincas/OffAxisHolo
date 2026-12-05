@@ -75,3 +75,37 @@ def test_public_api_still_available():
     )
     # heavy modules are expected here, the import itself must succeed
     _loaded_heavy_modules(statement)
+
+
+def test_core_never_imports_the_gui():
+    """Only offaxisholo.gui itself may import offaxisholo.gui, PySide6, pyqtgraph or nfqt (L1)."""
+    import ast
+    from pathlib import Path
+
+    src = Path(__file__).resolve().parents[1] / "src" / "offaxisholo"
+    gui_only = ("offaxisholo.gui", "PySide6", "pyqtgraph", "nfqt", "PyQt5", "PyQt6")
+    for path in src.rglob("*.py"):
+        if "gui" in path.relative_to(src).parts:
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            names = []
+            if isinstance(node, ast.Import):
+                names = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                if node.level:
+                    parts = path.relative_to(src).parent.parts
+                    base = ["offaxisholo", *parts[: len(parts) - (node.level - 1)]]
+                    names = [".".join(base + ([node.module] if node.module else []))]
+                elif node.module:
+                    names = [node.module]
+            for name in names:
+                assert not name.startswith(gui_only), f"{path.relative_to(src)} imports {name}"
+
+
+def test_gui_package_import_is_light():
+    """``import offaxisholo.gui`` loads no Qt until the GUI is started."""
+    code = ("import sys, offaxisholo.gui; "
+            "print(any(m.startswith(('PySide6', 'pyqtgraph', 'nfqt')) for m in sys.modules))")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert out.stdout.strip() == "False"
