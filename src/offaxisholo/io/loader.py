@@ -13,8 +13,9 @@ class DataLoader:
         self, file_path, file_type: Optional[str] = None, logger=None, **kwargs
     ):
         """
-        file_path: absolute path to file
-        file_type: extension of file
+        file_path: absolute path to file, or a numpy array (hologram already in memory,
+            P1; treated like an image: grayscale conversion and allow_8bit apply)
+        file_type: extension of file (ignored for arrays)
         logger: logging object
         ----
         Keyword arguments:
@@ -35,8 +36,21 @@ class DataLoader:
         ----
         get_data returns the loaded data
         """
-        self.path = file_path
         self.logger = logger
+        if isinstance(file_path, np.ndarray):  # P1: in-memory input, no file
+            self.path = None
+            self.file_type = "array"
+            self.loading_background = kwargs.get("loading_background", False)
+            self.loading_layer_data = kwargs.get("loading_layer_data", False)
+            self.structure_container = kwargs.get("structure_container", False)
+            self.convert_to_grayscale = kwargs.get("convert_to_grayscale", True)
+            self.allow_8bit = kwargs.get("allow_8bit", False)
+            self._validate_kwargs()
+            if self.structure_container or self.loading_background or self.loading_layer_data:
+                raise ValueError("structure container, background and layer data need a .zdc file")
+            self.data_loaded = self._prepare_image(np.asarray(file_path))
+            return
+        self.path = file_path
 
         if file_type is None:
             file_name, file_extension = os.path.splitext(file_path)
@@ -168,7 +182,12 @@ class DataLoader:
         data = cv2.imread(self.path, cv2.IMREAD_UNCHANGED)
         if data is None:  # cv2.imread does not raise on missing/unreadable files
             raise FileNotFoundError(f"Image {self.path} could not be read.")
+        return self._prepare_image(data)
 
+    def _prepare_image(self, data):
+        """Grayscale conversion and optional 8-bit scaling (files and arrays alike)."""
+        if data.ndim not in (2, 3):
+            raise ValueError(f"an image needs 2 or 3 dimensions, got shape {data.shape}")
         if self.convert_to_grayscale and data.ndim == 3:
             if self.logger:
                 self.logger.info("Converting image to grayscale...")
