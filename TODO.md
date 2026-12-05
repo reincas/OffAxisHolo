@@ -223,28 +223,6 @@ wish list in its `todo.txt`).
   - Depends on: L3
   - Done when: a short guide with screenshots exists in `docs/gui/`.
 
-- [ ] L10: Create the shared Qt package `nfqt` (GUI-E1) [phase: 6]
-  - Priority: medium
-  - Size: L
-  - Depends on: L0
-  - Background (2026-12-02): decision GUI-E1: the domain-free Qt building blocks of the three GUIs (this one,
-    `mira.gui`, `nanofactorysystem.gui`) live in an own small repository (working name `nfqt`). Rules: no domain
-    logic; dependencies only PySide6, pyqtgraph and NumPy; created when the first GUI starts (this one); a block goes
-    in only when at least two GUIs need it. Blueprint: `Code/Output_Software/50_Blaupause_Bausteine.md`; templates of
-    the colleague: `80_Optimum_und_V0_Plan.md` §2.1.
-  - Done when:
-    - the repository exists with `pyproject.toml` (uv), `CLAUDE.md`, `TODO.md`, `WORKLOG.md`, tests and the
-      conventions of the four repositories; the maintainer has named the base branch;
-    - first blocks: `jobs.Job` (signals progress / succeeded / failed / cancelled, traceback logged), `jobs.LatestOnly`
-      (the newest request wins), `live.FramePump` (latest frame only, stale rule), `image.ImageView` (pyqtgraph, µm
-      axes, LUT / histogram, linked views, dock / full screen), `image.LineProfile`, `forms.ParamForm` (reads
-      `field(metadata=…)`, GUI-E4), `docks.LogDock`, `session` (atomic, never replays hardware, renames a corrupt file
-      to `.corrupt`), `export.export_bundle` (new output folder, metadata with `method` and `limitations`);
-    - tests with `pytest-qt` offscreen; the package imports none of the four repositories;
-    - `_system/` and the master plan (nanofactorysystem T200) list it.
-  - Repository created by the maintainer on 2026-12-02: `https://github.com/hannesrobben/nfqt`, cloned to
-    `Code/nfqt` (base branch `main`, so far only LICENSE and README); the skeleton is built when L10 starts.
-
 - [ ] K28: Remove the deprecated field names `z`, `wavelength`, `pixel_pitch` (found during K26) [phase: 6]
   - Decided 2026-12-05 (maintainer): Only the new names are written (already so); the old JSON keys `z`, `wavelength`, `pixel_pitch` stay readable for old files; the Python aliases (`renamed_fields`, old keyword arguments) are removed after one release with the warning.
   - Priority: low
@@ -507,6 +485,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Done
 
+- [x] L10: Create the shared Qt package `nfqt` (GUI-E1) — 2026-12-05 — repository `Code/nfqt` (base `main`): `pyproject.toml`, `CLAUDE.md`, `TODO.md`, `WORKLOG.md`; blocks `jobs.Job` / `LatestOnly`, `live.FramePump`, `events.QtEventBridge`, `image.ImageView` / `LineProfile`, `forms.ParamForm`, `plots.BoundedLines`, `docks.LogDock`, `session`, `export.export_bundle`; 36 offscreen pytest-qt tests; imports no repository; listed in `_system/CLAUDE.md` (master plan: with T200) — commits: nfqt `faf407e`, `34211ca`, `0db7382`, `811e947`.
 - [x] L0: Design the GUI — 2026-12-05 — `docs/gui/DESIGN.md` approved by the maintainer with decisions G1–G8 (live mode in version 0 against the simulated service, unwrapped phase by default, legacy GUI review skipped for now); L10, L1, L9 and the rest of phase 6 can start — commits: see branch `docs/gui-design-approval`.
 - [x] P14: LaTeX export of functions — 2026-12-04 — latexify-py evaluated: usable only for one-expression functions (the package functions are refused or render badly, no Python 3.14 wheel); `tools/latex_formulas.py` renders formula twins of the core formulas with paper symbols, and a test checks every twin against the code (`docs/latex_export.md`) — commits: `56aab12`.
 - [x] P8: Further propagation algorithms — 2026-12-04 — `reconstruction/fresnel.py` (Fresnel transfer function, sampling check) compared with `angularSpectrum` on analytic cases (tilted plane waves, Gaussian beam; `docs/propagation_methods.md`); the angular spectrum method stays the default. The methods of the SPIE talk need its material — commits: `fa78b25`.
