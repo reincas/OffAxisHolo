@@ -99,9 +99,7 @@ class HologramProcessor(HologramCore):
         self.material = material_parameter if material_parameter is not None else {}
         self.reconstruction_dict = {}
 
-        self.refractiveIndex = self.material.get(
-            "refractiveIndex", self.refractive_index_default
-        )
+        self.refractiveIndex = self._structure_index()
 
         if reference is not None:
             self.background = reference
@@ -132,6 +130,7 @@ class HologramProcessor(HologramCore):
         if self.material:
             params["MaterialDictionary"] = self.material
         self.params = params
+        self.refractiveIndex = self._structure_index()
 
     def set_material_dict(self, material_parameter: dict | None) -> None:
         """
@@ -143,9 +142,26 @@ class HologramProcessor(HologramCore):
             self.params["MaterialDictionary"] = self.material
         else:
             self.params.pop("MaterialDictionary", None)
-        self.refractiveIndex = self.material.get(
-            "refractiveIndex", self.refractive_index_default
-        )
+        self.refractiveIndex = self._structure_index()
+
+    def _structure_index(self) -> float:
+        """
+        Refractive index of the structure: material dictionary, else (old DHM
+        presets, P3) "refractiveIndex" of the DHM parameters with a
+        DeprecationWarning, else refractive_index_default.
+        """
+        if "refractiveIndex" in self.material:
+            return self.material["refractiveIndex"]
+        if "refractiveIndex" in self.params:
+            warnings.warn(
+                "'refractiveIndex' in the DHM parameters is deprecated: the "
+                "refractive index is a material property (material dictionary / "
+                "material preset, P3)",
+                DeprecationWarning,
+                stacklevel=3,
+            )
+            return self.params["refractiveIndex"]
+        return self.refractive_index_default
 
     def plot_reconstruction(
         self,

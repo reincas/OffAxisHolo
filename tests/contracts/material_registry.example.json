@@ -1,0 +1,58 @@
+{
+  "schema": "nanofactory.material_registry/1",
+  "registry_schema_version": 3,
+  "exported_utc": "2026-12-06T11:20:06.017Z",
+  "states": [
+    "uncured",
+    "cured_in_resin",
+    "cured_developed",
+    "any"
+  ],
+  "materials": [
+    {
+      "name": "SZ2080",
+      "kind": "resin",
+      "supplier": "IESL-FORTH",
+      "notes": "",
+      "created": "2026-12-06T11:20:06.013Z",
+      "properties": [
+        {
+          "key": "refractive_index",
+          "value": 1.508,
+          "unit": "1",
+          "wavelength_nm": 674.994,
+          "state": "uncured",
+          "temperature_c": null,
+          "uncertainty": null,
+          "source": "maintainer's measurement (decision session 2026-11-17/18)",
+          "date": "2026-11-18",
+          "notes": "liquid resin; delta n to the polymerised state = 0.012 (measured)"
+        },
+        {
+          "key": "refractive_index",
+          "value": 1.52,
+          "unit": "1",
+          "wavelength_nm": 674.994,
+          "state": "cured_in_resin",
+          "temperature_c": null,
+          "uncertainty": null,
+          "source": "maintainer's measurement (decision session 2026-11-17/18)",
+          "date": "2026-11-18",
+          "notes": "polymerised in the resin bath (in-situ); delta n = 0.012 to uncured"
+        },
+        {
+          "key": "refractive_index",
+          "value": 1.52,
+          "unit": "1",
+          "wavelength_nm": 674.994,
+          "state": "cured_developed",
+          "temperature_c": null,
+          "uncertainty": null,
+          "source": "maintainer's measurement (decision session 2026-11-17/18)",
+          "date": "2026-11-18",
+          "notes": "developed structure; value checked against air (n = 1)"
+        }
+      ]
+    }
+  ]
+}
