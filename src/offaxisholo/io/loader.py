@@ -225,5 +225,5 @@ class DataLoader:
             return self.dhm_params
         except Exception as e:
             raise ValueError(
-                f"Error {e} while loading DHM parameters from {{self.path}}"
+                f"Error {e} while loading DHM parameters from {self.path}"
             ) from e
