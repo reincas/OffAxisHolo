@@ -171,17 +171,15 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 - [ ] P4: Clean up `HologramProcessor` [phase: B]
   - Priority: low | Size: M | Depends on: –
-  - Done when: `DHMPlotter` is a member of the processor, `set_dhm_dict` and `set_material_dict` exist,
-    and the image filters that belong to MIRA are removed (after the maintainer confirms no caller needs
-    them).
-  - Maintainer 2026-12-06: the filters were meant to make holograms less noisy; further hologram-quality methods
-    (e.g. combining holograms taken at several positions) are planned, and their quality is essential for using
-    inline holograms. Proposal (Claude, waits for the maintainer): keep hologram-domain quality methods in
-    `offaxisholo` core (a `preprocessing` module) instead of moving them to MIRA or calling MIRA through an adapter
-    — the dependency rule of the master plan (§4) allows `mira → offaxisholo` but not `offaxisholo core → mira`, so an
-    adapter would create a cycle; a numeric kernel both need (e.g. sub-pixel shift estimation) lives in
-    `offaxisholo` and MIRA imports it (pattern of the `fieldops` formulas, parity test); stitching / fusion of
-    reconstructed products stays in MIRA. The "Done when" changes accordingly once confirmed.
+  - Done when: `DHMPlotter` is a member of the processor (already true), `set_dhm_dict` and `set_material_dict`
+    exist, and the filter placeholder of `HologramProcessor.run` (`filtering`, `filter_applied`,
+    `available_filters`) calls a new core module `offaxisholo.preprocessing` (hologram-domain quality methods:
+    denoising filters, later combination of holograms taken at several positions, needed for inline holograms);
+    the default (no filter) leaves the golden results unchanged.
+  - Decided 2026-12-06 (maintainer confirmed the proposal): hologram-quality methods stay in `offaxisholo` core,
+    no adapter to MIRA (master plan §4 allows `mira → offaxisholo`, not the reverse); a numeric kernel both need
+    lives in `offaxisholo` and MIRA imports it (pattern of `fieldops`, parity test); stitching / fusion of
+    reconstructed products stays in MIRA. Which filters come first is still open (maintainer).
 
 - [ ] P10: Further GPU vendors [phase: B]
   - Priority: low | Size: L | Depends on: K14
