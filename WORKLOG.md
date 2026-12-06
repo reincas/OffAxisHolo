@@ -962,3 +962,15 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** `tests/test_visualization.py` 8 passed; full suite 456 passed, 15 skipped (golden and import hygiene included). Debug and profile plots checked visually on the golden synthetic hologram. black / ruff not run (not installed in the available venvs).
 - **Commits:** `3d5fb66` feat(visualization): add PlotStyle, single plots and debug plot [P6], `715905f` docs(claude): describe offaxisholo.visualization [P6]
 - **Follow-ups:** MIRA counterpart MI-100 (same `PlotStyle` fields, detection debug plot). Optional later: the old overview plots of `DHMPlotter` could take a `PlotStyle` too (defaults must stay).
+
+### 2026-12-06 12:14 CET — [P4] Hologram preprocessing module and processor setters
+- **Status:** done (filter choice moved to P21)
+- **Changes:**
+  - `src/offaxisholo/preprocessing/__init__.py` (new): filter registry, `apply_filters`, `describe_filters`
+  - `src/offaxisholo/reconstruction/processor_class.py`: filters as step 0 on object and background hologram (copies), `hologram_preprocessed`, `usedFilter` in the metadata, `set_dhm_dict`, `set_material_dict`, `available_filters` from the registry
+  - `tests/test_preprocessing.py` (new): 5 tests
+  - `CLAUDE.md`: architecture entry
+  - `TODO.md`: P4 → Done, new P21 (first filters)
+- **Tests:** `test_preprocessing.py`, `test_offline_golden.py`, `test_import_hygiene.py`, `test_visualization.py`: 47 passed (golden unchanged)
+- **Commits:** `fd93571` feat(preprocessing): add hologram filter module and processor setters [P4], `99d56ef` docs(claude): describe offaxisholo.preprocessing [P4]
+- **Follow-ups:** P21 (maintainer chooses the first filters)
