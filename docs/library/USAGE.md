@@ -161,7 +161,9 @@ numerical.run(compensate=False)
 
 The numerical compensation excludes the structure from the fit automatically; for large smooth structures pass
 `compensation_options={"mask": flat_background}` (True = structure-free). Comparison with the background
-compensation: `docs/numerical_compensation_study.md`.
+compensation: `docs/numerical_compensation_study.md`. In the batch pipeline:
+`ReconstructionPipeline(path, out, compensation_method="ZernikePolynomial")` needs no background file, and
+`run_reconstruction(compensation_options={"n_modes": 15})` passes the options.
 
 ## 8. Hologram filters (preprocessing)
 

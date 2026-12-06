@@ -86,3 +86,40 @@ def test_processor_without_background_hologram():
         assert processor.reconstruction_dict["Compensation method"].startswith("Reference")
     finally:
         logging.disable(logging.NOTSET)
+
+
+def test_reconstruction_pipeline_with_numerical_compensation(tmp_path):
+    """P17: ReconstructionPipeline(compensation_method="ZernikePolynomial") needs no background file."""
+    cv2 = pytest.importorskip("cv2")
+    sys.path.insert(0, str(ROOT / "tools"))
+    import numerical_compensation_study as study
+
+    from offaxisholo import ReconstructionPipeline
+    from offaxisholo.reconstruction.hologram_class import Hologram
+    from offaxisholo.reconstruction.processor_class import HologramProcessor
+
+    logging.disable(logging.INFO)
+    try:
+        rng = np.random.default_rng(1)
+        truth, flat = study.objects()["bump"]
+        image = study.hologram(truth + study.aberration(), rng)
+        stored = np.round(image / image.max() * 65535).astype(np.uint16)
+        cv2.imwrite(str(tmp_path / "object.png"), stored)
+        pipe = ReconstructionPipeline(str(tmp_path / "object.png"), str(tmp_path / "out"),
+                                      dhm_dictionary=study.DHM,
+                                      material_dictionary={"refractiveIndex": 1.5},
+                                      compensation_method="ZernikePolynomial",
+                                      logger=logging.getLogger("p17"))
+        assert pipe.compensation and not pipe.background_data_available
+        pipe.run_reconstruction(propagation_distance=0.0, compensation_options={"n_modes": 15})
+        assert pipe.processor.numerical_compensation is not None
+        assert pipe.processor.reconstruction_dict["Compensation method"].startswith("Numerical")
+        # the same as the processor on the stored image
+        direct = HologramProcessor(Hologram(stored.astype(float), study.DHM), None, study.DHM,
+                                   {"refractiveIndex": 1.5})
+        direct.run(propagate=False, compensation_mode="ZernikePolynomial",
+                   compensation_options={"n_modes": 15})
+        np.testing.assert_allclose(np.asarray(pipe.processor.phase_map),
+                                   np.asarray(direct.phase_map), atol=1e-9)
+    finally:
+        logging.disable(logging.NOTSET)

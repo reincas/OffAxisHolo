@@ -119,3 +119,6 @@ def test_pipeline_uses_injected_dialogs(tmp_path, monkeypatch):
     none = FakeDialogs([False, False])  # no background, no Zernike
     pipe = ReconstructionPipeline(str(image), None, dialogs=none)
     assert pipe.compensation is False and pipe.compensation_method == "None"
+    zernike = FakeDialogs([False, True])  # no background, numerical compensation (P17)
+    pipe = ReconstructionPipeline(str(image), None, dialogs=zernike)
+    assert pipe.compensation is True and pipe.compensation_method == "ZernikePolynomial"

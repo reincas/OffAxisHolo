@@ -179,19 +179,21 @@ class ReconstructionPipeline:
                         " compensation method?",
                     )
                     if zernike_compensation:
-                        raise NotImplementedError(
-                            "Zernike Polynomial is not yet implemented."
-                        )
-                    self.compensation = False
-                    compensation_method = "None"
+                        # numerical compensation without background (P17)
+                        self.compensation = True
+                        compensation_method = "ZernikePolynomial"
+                    else:
+                        self.compensation = False
+                        compensation_method = "None"
 
         elif compensation_method == "Background" and self.structure_zdc_container:
             self.background_data_available = True
             self.compensation = True
 
         elif compensation_method == "ZernikePolynomial":
+            # numerical compensation without background hologram (P17)
             self.compensation = True
-            raise NotImplementedError("Zernike Polynomial is not yet implemented.")
+            self.background_data_available = False
 
         elif compensation_method == "None":
             self.compensation = False
@@ -594,7 +596,10 @@ class ReconstructionPipeline:
             data=data, dhm_parameter=self.dhm_dictionary, logger=self.logger
         )
 
-        if not compensation or compensation_method is None:
+        # options of the numerical compensation (P17), e.g. {"n_modes": 15}
+        compensation_options = kwargs.get("compensation_options")
+
+        if not compensation or compensation_method in (None, "ZernikePolynomial"):
             # do reconstruction without background
 
             self.processor = HologramProcessor(
@@ -610,6 +615,7 @@ class ReconstructionPipeline:
                 propagate=propagate,
                 compensation_mode=compensation_method,
                 compensate=compensation,
+                compensation_options=compensation_options,
                 refractive_index=refractive_index,
                 phase_unwrapping_method=phase_unwrapping_method,
                 mode=mode_structure,
@@ -687,7 +693,7 @@ class ReconstructionPipeline:
             )
             return loader.get_data(), background.get_data()
 
-        elif self.compensation_method == "None":
+        elif self.compensation_method in ("None", "ZernikePolynomial"):
             background = []
             loader = DataLoader(
                 file_path=self.data_path,
