@@ -33,7 +33,7 @@ a GUI covers offline analysis, the experiment browser and live operation.
 | 4 | Physics parameters and parameter sets | K9, K10, K11, K20 | – (O1, O2, O5, O11, G4, G7 decided 2026-11-18) |
 | 5 | Optimisation after profiling | C13 | K14 numbers exist |
 | 6 | GUI (observer only, O8 / O9; GUI-E1–E11) | L0, L10, L1, L2, L3, L4, L5, L7, L8, L9, L11–L15; core support K23–K27 | L0 approved by the maintainer; L5 needs DHMConnect DL-C1, DL-B10; L14 needs DL-A12, DL-C4 |
-| B | Package backlog (offline library) | P1–P17, P19–P21 | – |
+| B | Package backlog (offline library) | P1–P17, P19–P24 | – |
 
 Phase 6 can start in parallel to phases 2–5 once K6 exists. Target: Release V1.0 as defined by the
 decision session of 2026-11-17/18 (master plan v0.4). Since G5-new this package runs inside the DHM
@@ -160,21 +160,18 @@ wish list in its `todo.txt`).
 
 Each item keeps the offline behaviour unchanged unless the todo says otherwise; the golden test decides.
 
-- [ ] P21: First hologram filters for `offaxisholo.preprocessing` (from P4) [phase: B]
-  - Priority: low | Size: S | Depends on: –
-  - Decided 2026-12-06 (maintainer): median, Gaussian and hot-pixel removal (the maintainer doubts the hot-pixel filter
-    helps; it is evaluated on the golden base). The speckle reduction over several positions (reconstruct, remove
-    piston, align with sub-pixel accuracy, average) works on reconstructed fields; superseded the same day: it is
-    implemented in OffAxisHolo as P22 (`reconstruction/speckle_fusion.py`) and evaluated with protocol D.
-  - Done when: the chosen filters (median, Gaussian, hot-pixel removal) are registered in
-    `offaxisholo.preprocessing`, run with NumPy and CuPy, are tested and selectable in `ReconstructionPipeline`
-    (`list_filters`); the default (no filter) stays unchanged.
-
 - [ ] P23: Speckle fusion on real data (protocol D of the golden base) (follow-up of P22) [phase: B]
   - Priority: medium | Size: M | Depends on: P22, golden base GP-01 protocol D (lab, `_system/DATENBEDARF_UND_GOLDEN_BASE_2026-12-06.md`)
   - Done when: `tools/speckle_fusion_study.py` reconstructs the 9 positions of protocol D, fuses them and reports the
     phase noise on the substrate against the number of positions (1, 3, 5, 9) and the registration residuals; result
     and recommended defaults (`upsample`, `border_px`, `fit_tilt`, `iterations`) in `docs/speckle_fusion_study.md`.
+
+- [ ] P24: Hologram filters and hot-pixel map on real data (follow-up of P21) [phase: B]
+  - Priority: low | Size: S | Depends on: P21, golden base (10 dark frames with the laser off and 10 flat frames
+    per camera / objective, `_system/DATENBEDARF_UND_GOLDEN_BASE_2026-12-06.md`)
+  - Done when: the hot-pixel map of the DHM camera is computed from the dark frames (count and positions stored with
+    the camera parameter set); `gaussian` (sigma 0.5 / 1.0) and `median` (3) are compared with no filter on the
+    GB-raw holograms (phase noise on the substrate, step heights of S1/S2); recommendation in the todo.
 
 - [ ] P10: Further GPU vendors [phase: B]
   - Priority: low | Size: L | Depends on: K14
@@ -338,6 +335,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
     `live` extra waits for DHMConnect DL-C1, the script entry for L1. The `gui` extra may be added now.
 
 ## Done
+- [x] P21: First hologram filters for `offaxisholo.preprocessing` — 2026-12-06 — `median`, `gaussian`, `hot_pixel` (+ `hot_pixel_map` from dark / flat frames; detection on the hologram only with an explicit threshold, because fringes hide hot pixels) in `preprocessing/filters.py`, registered, NumPy and CuPy, selectable in `HologramProcessor.run(filter_applied=)` and `ReconstructionPipeline.run_reconstruction(list_filters=)`; default unchanged (golden test); limits measured on the synthetic hologram (median 3 × 3 needs a carrier period of several pixels) — commits: `d8f5bd2`, `7847ffc`. Evaluation on real holograms with the golden base (P24).
 - [x] P22: Speckle fusion of several positions in OffAxisHolo — 2026-12-06 — maintainer: needed here more than in MIRA; `reconstruction/speckle_fusion.py` (`register_shift` two-stage sub-pixel registration, `fourier_shift`, `fuse_fields` with piston / optional tilt / reference mask / `min_count` / iterations, `fuse_processors`, `FusionResult.to_record`), NumPy and CuPy; synthetic tests (shift ≤ 0.03 px, camera-fixed speckle halved or better with 9 positions); USAGE.md §9 — commits: `82c38d3`, `e5da55f`. Evaluation on real data with protocol D of the golden base (P23).
 - [x] K28: Remove the deprecated field names `z`, `wavelength`, `pixel_pitch` — 2026-12-06 — closed by decision: the maintainer keeps the Python aliases and the old JSON keys permanently; only the new names are written; no release tag needed.
 - [x] P13: Extended documentation of the library — 2026-12-06 — `docs/library/USAGE.md` (offline library incl. `ReconstructionPipeline` = former docker; examples run in `tests/test_usage_examples.py`), Sphinx API reference `docs/api` (extra `docs`, built once with Sphinx 9.2; 62 docutils warnings from older docstrings remain, mainly `realtime/core.py`, `realtime/accumulators.py`, `hologram_class.py`) — commits: `965d818`, `cca677a`; found on the way: debug plot lost its size with a style (`1fca28e`).

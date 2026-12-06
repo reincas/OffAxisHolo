@@ -1047,3 +1047,15 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** `tests/test_speckle_fusion.py` 13 passed, 1 skipped (gpu); `test_offline_golden.py`, `test_import_hygiene.py`, `test_usage_examples.py` passed. black / ruff not installed in the test venv.
 - **Commits:** `82c38d3` feat(reconstruction): add speckle fusion of shifted fields [P22], `e5da55f` docs(reconstruction): document the speckle fusion and its scope [P22]
 - **Follow-ups:** P23 (real data); MIRA MI-103 (use or mirror the kernel)
+
+### 2026-12-06 18:38 CET — [P21] Median, Gaussian and hot-pixel hologram filters
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/preprocessing/filters.py` (new): `median`, `gaussian`, `hot_pixel`, `hot_pixel_map`
+  - `src/offaxisholo/preprocessing/__init__.py`: built-ins registered; array options summarised in `describe_filters`
+  - `tests/test_hologram_filters.py` (new): filters, map, processor and pipeline runs, CuPy parity (gpu)
+  - `docs/library/USAGE.md` §8, `CLAUDE.md`: documentation
+  - `TODO.md`: P21 → Done, new P24 (real data), phase plan row B
+- **Tests:** filters, preprocessing, usage examples, golden, import hygiene: 57 passed, 1 skipped (gpu)
+- **Commits:** `d8f5bd2` feat(preprocessing): add median, Gaussian and hot-pixel hologram filters [P21], `7847ffc` docs(preprocessing): document the built-in hologram filters [P21]
+- **Follow-ups:** P24; the golden base needs dark and flat frames per camera / objective (added to the data document)
