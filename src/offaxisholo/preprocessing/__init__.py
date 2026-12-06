@@ -13,8 +13,12 @@ it must keep the shape and work with NumPy and CuPy arrays (use
 :func:`offaxisholo.backend.get_namespace`). Filters are registered by name with
 :func:`register_filter` and applied in order by :func:`apply_filters`.
 
-Which filters are built in is still open (maintainer); the registry starts
-empty, so the default reconstruction (no filter) is unchanged.
+Built-in filters (P21, maintainer decision 2026-12-06; :mod:`.filters`):
+``"median"`` (``size``), ``"gaussian"`` (``sigma``) and ``"hot_pixel"``
+(``mask`` from :func:`.filters.hot_pixel_map`, or ``threshold``; ``size``). They run only when selected, so the default
+reconstruction (no filter) is unchanged. The speckle reduction over several
+positions works on reconstructed fields:
+:mod:`offaxisholo.reconstruction.speckle_fusion` (P22).
 """
 
 from __future__ import annotations
@@ -66,10 +70,21 @@ def _normalise(spec) -> tuple[str, dict]:
     return name, dict(options or {})
 
 
+def _plain(value):
+    """Option value for the metadata: arrays (e.g. a hot-pixel mask) as a summary."""
+    if hasattr(value, "shape") and hasattr(value, "dtype"):
+        summary = {"array_shape": list(value.shape), "dtype": str(value.dtype)}
+        if str(value.dtype) == "bool":
+            summary["count"] = int(backend.to_numpy(value).sum())
+        return summary
+    return value
+
+
 def describe_filters(filters: Iterable | None) -> list:
-    """Filters as plain data for the metadata: ``[{"name": ..., "options": {...}}]``."""
+    """Filters as plain data for the metadata: ``[{"name": ..., "options": {...}}]``
+    (array options are summarised by shape, dtype and, for masks, the count)."""
     return [
-        {"name": name, "options": options}
+        {"name": name, "options": {k: _plain(v) for k, v in options.items()}}
         for name, options in (_normalise(s) for s in (filters or []))
     ]
 
@@ -112,6 +127,12 @@ def apply_filters(data, filters: Iterable | None):
     xp = backend.get_namespace(data)
     return xp.asarray(result)
 
+
+from .filters import BUILTIN_FILTERS as _BUILTIN  # noqa: E402
+
+for _name, _func in _BUILTIN.items():
+    register_filter(_name, _func)
+del _name, _func
 
 __all__ = [
     "apply_filters",
