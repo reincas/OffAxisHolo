@@ -1013,3 +1013,17 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Commits:** `a5d13c2` feat(reconstruction): numerical aberration compensation without background [P17], `1176ec5` docs(reconstruction): report the synthetic numerical compensation study [P17]
 - **Follow-ups:** real holograms (none on this PC); enable the mode in `ReconstructionPipeline`
 - **Correction:** the timestamp of this entry is wrong; system time was 2026-12-06 12:27 CET.
+
+### 2026-12-06 12:32 CET — [P13] Usage guide and Sphinx API reference
+- **Status:** done
+- **Changes:**
+  - `docs/library/USAGE.md` (new): usage guide of the offline library with runnable examples
+  - `docs/api/conf.py`, `index.rst`, `offline.rst`, `io_config.rst`, `realtime.rst`, `analysis.rst` (new): Sphinx reference
+  - `tests/test_usage_examples.py` (new): runs every `python` block of the guide
+  - `src/offaxisholo/visualization/debug.py`: default figure size also with a style (bug of P6)
+  - `src/offaxisholo/config/material_registry.py`, `src/offaxisholo/visualization/plots.py`: docstrings that broke the build
+  - `pyproject.toml` (extra `docs`), `README.md` (section "Offline Library"), `.gitignore` (`docs/api/_build/`)
+  - `TODO.md`: P13 → Done
+- **Tests:** usage examples, visualization, material presets: 16 passed. Sphinx 9.2 build (scratch venv outside the repository): HTML written, 62 warnings from older docstrings.
+- **Commits:** `1fca28e` fix(visualization): keep the debug figure size when a style is given [P6], `965d818` docs(library): add usage guide and Sphinx API reference [P13], `cca677a` docs(api): fix docstrings that broke the Sphinx build [P13]
+- **Follow-ups:** optional cleanup of the RST formatting of the older docstrings (warnings list from the Sphinx build)

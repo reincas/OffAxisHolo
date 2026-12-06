@@ -200,6 +200,9 @@ def plot_image_with_profile(data, *, axis: str = "x", location="mid",
         y label of the profile panel (default: the colour bar label).
     profile_color, line_color, line_style
         Colour of the profile curve; colour and style of the marker line.
+
+    Notes
+    -----
     Other parameters as in :func:`plot_image`.
     """
     style = resolve_style(style, **settings)
@@ -257,6 +260,9 @@ def plot_height_map(height, *, pixel_pitch=None, unit: str = "µm",
     max_points : int
         3D only: the surface is subsampled to at most this many points per
         axis (drawing speed); the 2D map always shows every pixel.
+
+    Notes
+    -----
     Other parameters as in :func:`plot_image`.
     """
     defaults = {"colorbar_label": f"height / {height_unit}"}

@@ -47,6 +47,14 @@ The `gpu` extra installs `cupy-cuda13x` (CUDA 13, as on the DHM-PC). With a CUDA
 
 ---
 
+# Offline Library
+
+Usage guide with runnable examples (one call, step by step, presets, compensation modes, filters, plots,
+export, batch pipeline): `docs/library/USAGE.md`. API reference from the docstrings:
+`python -m pip install -e ".[docs]"` then `python -m sphinx -b html docs/api docs/api/_build/html`.
+
+---
+
 # GPU Backend
 
 All calculations (spatial filtering, aberration compensation, propagation, simulation) run on the selected array backend:

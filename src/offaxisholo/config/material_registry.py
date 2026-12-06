@@ -10,14 +10,10 @@ into the material presets of this package
 
 Mapping of the registry states of ``refractive_index`` at the DHM wavelength:
 
-==================  ==============================  ==========================
-registry state      preset key                      used for
-==================  ==============================  ==========================
-``cured_developed`` ``refractiveIndex``             structure (developed)
-``cured_in_resin``  ``refractiveIndexCuredInResin`` structure in the resin bath
-``uncured``         ``refractiveIndexLiquid``       medium in mode "print"
-``any``             fills a key whose state is missing
-==================  ==============================  ==========================
+- ``cured_developed`` → ``refractiveIndex`` (structure, developed);
+- ``cured_in_resin`` → ``refractiveIndexCuredInResin`` (structure in the resin bath);
+- ``uncured`` → ``refractiveIndexLiquid`` (medium in mode "print");
+- ``any`` fills a key whose state is missing.
 
 No silent defaults: a state that is not in the registry gives no key (and a
 warning for ``refractiveIndex``); a material without any refractive index at

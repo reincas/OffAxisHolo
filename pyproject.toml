@@ -47,6 +47,10 @@ gui = [
     "PySide6>=6.10",
     "pyqtgraph>=0.13.7"
 ]
+# API reference (docs/api, P13): python -m sphinx -b html docs/api docs/api/_build/html
+docs = [
+    "sphinx>=8"
+]
 dev = [
     "h5py>=3.10",
     "black",

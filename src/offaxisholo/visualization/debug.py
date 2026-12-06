@@ -156,7 +156,7 @@ def plot_reconstruction_debug(processor, *, unit: str = "µm", height_unit: str 
     compensated = bool(used.get("Field compensated")) and processor.field_compensated is not None
     fontsize = style.fontsize
 
-    fig, axes = plt.subplots(2, 5, figsize=style.figsize)
+    fig, axes = plt.subplots(2, 5, figsize=style.figsize or defaults["figsize"])
     axes = axes.ravel()
     panel = resolve_style(style, title=None, vmin=None, vmax=None, save_path=None,
                           show=False)
