@@ -13,6 +13,7 @@ from ..utils import get_logger
 from . import fieldops
 from .base_class import HologramCore
 from .hologram_class import Hologram, ReferenceHologram
+from .numerical_compensation import compensate_numerically
 from .numericalPropagation import angularSpectrum
 from .phaseUnwrapping import (  # , phase_unwrapping_kamui_normal
     phase_unwrapping_fast2d,
@@ -39,8 +40,10 @@ class HologramProcessor(HologramCore):
            object and background hologram (filtering=True, filter_applied).
         1. Spatial filtering of the first diffraction order -> complex field in the
            hologram plane (Hologram.reconstruct).
-        2. Aberration compensation with the reference conjugated hologram in the
-           hologram plane (compensate).
+        2. Aberration compensation in the hologram plane: with the reference
+           conjugated hologram (compensate, compensation_mode="Background") or
+           numerically with a Zernike fit of the phase, without background
+           hologram (compensation_mode="ZernikePolynomial", P17).
         3. Numerical propagation of the compensated field to the focal plane
            (propagate, angular spectrum method).
         4. Phase unwrapping of the final wrapped phase.
@@ -67,6 +70,9 @@ class HologramProcessor(HologramCore):
     phase_compensated = None  # wrapped phase of the compensated field
     intensity_compensated_linear = None  # I_obj / I_ref
     intensity_compensated_db = None  # 10 * log10(I_obj / I_ref)
+
+    # numerical compensation (compensation_mode="ZernikePolynomial", P17)
+    numerical_compensation = None  # NumericalCompensation of the last run
 
     # propagated field (focal plane)
     field_propagated = None  # (compensated) field after propagation
@@ -262,6 +268,7 @@ class HologramProcessor(HologramCore):
         compensation_mode: Literal["Background", "ZernikePolynomial"] = "Background",
         filtering=False,
         filter_applied: list = None,
+        compensation_options: dict = None,
         refractive_index=None,
         n_medium=None,
         mode: Literal["developed", "print"] = "developed",
@@ -285,7 +292,15 @@ class HologramProcessor(HologramCore):
             Propagation distance in metres. Default: DHM parameter
             "propagationDistance". Set propagate=False to skip propagation.
         compensate : bool
-            Aberration compensation with the background hologram.
+            Aberration compensation (see compensation_mode).
+        compensation_mode : 'Background' or 'ZernikePolynomial'
+            'Background': division by the background field (default);
+            'ZernikePolynomial': numerical compensation without background
+            hologram (Zernike fit of the unwrapped phase, P17).
+        compensation_options : dict
+            'ZernikePolynomial' only: keyword arguments of
+            numerical_compensation.fit_aberration (mask, n_modes, iterations,
+            outlier_sigma).
         refractive_index : float
             Refractive index of the structure. Default: material dictionary.
         n_medium : float
@@ -303,13 +318,14 @@ class HologramProcessor(HologramCore):
             numericalPropagation.angularSpectrum).
         """
         self.logger.info("Starting hologram processing ...")
+        self.numerical_compensation = None
 
         if hologram is None:
             hologram = self.hologram
         if background_hologram is None:
             if self.background_available:
                 background_hologram = self.background
-            else:
+            elif compensation_mode == "Background":
                 compensate = False
 
         if refractive_index is None:
@@ -343,7 +359,7 @@ class HologramProcessor(HologramCore):
                 self.logger.info(f"Applying hologram filters {filter_applied}.")
                 hologram = self._preprocessed(hologram, filter_applied)
                 self.hologram_preprocessed = hologram.data
-                if compensate:
+                if compensate and background_hologram is not None:
                     background_hologram = self._preprocessed(
                         background_hologram, filter_applied
                     )
@@ -361,8 +377,12 @@ class HologramProcessor(HologramCore):
                 background_field = background_hologram.reconstruct()
                 field = self.compensate(original=holo_field, reference=background_field)
             elif compensation_mode == "ZernikePolynomial":
-                self.logger.warning("ZernikePolynomial not implemented yet.")
-                raise NotImplementedError("ZernikePolynomial not yet implemented.")
+                self.logger.info("Starting numerical compensation (Zernike fit)...")
+                field, self.numerical_compensation = compensate_numerically(
+                    holo_field, **(compensation_options or {})
+                )
+                self.field_compensated = field
+                self.phase_compensated = self.phase(field)
             else:
                 raise NotImplementedError(
                     f"Compensation method {compensation_mode} not implemented."
@@ -412,9 +432,11 @@ class HologramProcessor(HologramCore):
             "Field propagated": propagate,
             "Field compensated": compensate,
             "Compensation method": (
-                "Reference conjugated hologram (background image)"
-                if compensate
-                else "None"
+                "None"
+                if not compensate
+                else "Numerical Zernike fit (no background hologram)"
+                if compensation_mode == "ZernikePolynomial"
+                else "Reference conjugated hologram (background image)"
             ),
             "propagationDistance": prop_dist,
             "propagationMethod": propagation_method,

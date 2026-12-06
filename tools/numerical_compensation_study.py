@@ -1,0 +1,156 @@
+"""
+Numerical aberration compensation against background compensation, synthetic part (P17).
+
+Synthetic off-axis holograms of a known phase object (Gaussian bump, step, ring) under strong aberrations
+(tilt, defocus, astigmatism, coma) with camera noise are reconstructed with
+
+- background compensation (object and background hologram, the default),
+- numerical compensation with a known flat-background mask,
+- numerical compensation with automatic structure exclusion (no mask),
+- no compensation,
+
+and the reconstructed phase is compared with the true object phase (after removing piston and tilt
+over the flat background, which no method can know absolutely). Writes a Markdown report.
+
+Usage::
+
+    python tools/numerical_compensation_study.py [--out docs/numerical_compensation_study.md] [--modes 6 15]
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+N = 256
+DHM = {
+    "name": "study",
+    "dcRadius": 20,
+    "pixelPitch": [0.1e-6, 0.1e-6],
+    "wavelength": 0.675e-6,
+    "propagationDistance": 0.0,
+}
+
+
+def objects(n=N):
+    """True object phases in rad (axis 0 = y, axis 1 = x) and their flat-background masks."""
+    y, x = np.indices((n, n), dtype=float)
+    r2 = (x - n / 2) ** 2 + (y - n / 2) ** 2
+    bump = 4.0 * np.exp(-r2 / (2 * 14.0**2))
+    step = np.where((np.abs(x - n / 2) < 30) & (np.abs(y - n / 2) < 30), 2.5, 0.0)
+    ring = np.where((r2 > 20.0**2) & (r2 < 32.0**2), 1.5, 0.0)
+    out = {}
+    for name, phase, extent in (("bump", bump, 3 * 14.0), ("step", step, 30 * 1.5), ("ring", ring, 36.0)):
+        flat = r2 > extent**2
+        out[name] = (phase, flat)
+    return out
+
+
+def aberration(n=N, strength=1.0):
+    """Smooth aberration phase in rad: residual tilt, defocus, astigmatism, coma."""
+    y, x = np.indices((n, n), dtype=float)
+    u, v = (x - n / 2) / (n / 2), (y - n / 2) / (n / 2)
+    return strength * (3.0 * u - 2.0 * v + 25.0 * (u**2 + v**2) + 6.0 * (u**2 - v**2) + 4.0 * u * v
+                       + 3.0 * (u**2 + v**2) * u)
+
+
+def hologram(phase, rng, noise=0.05, n=N):
+    y, x = np.indices((n, n), dtype=float)
+    carrier = np.exp(2j * np.pi * (x * 64 / n + y * 64 / n))
+    obj = np.exp(1j * phase)
+    return np.abs(obj + carrier) ** 2 + noise * rng.random((n, n))
+
+
+def detrended_error(phase, truth, flat):
+    """RMS of (phase − truth) over the structure + background after a plane fit on the flat region."""
+    y, x = np.indices(phase.shape, dtype=float)
+    diff = phase - truth
+    a = np.column_stack([np.ones(flat.sum()), x[flat], y[flat]])
+    coef, *_ = np.linalg.lstsq(a, diff[flat], rcond=None)
+    diff = diff - (coef[0] + coef[1] * x + coef[2] * y)
+    structure = ~flat
+    return float(np.sqrt(np.mean(diff[flat] ** 2))), float(np.sqrt(np.mean(diff[structure] ** 2)))
+
+
+def run(modes=(6, 15), seed=7, noise=0.05):
+    from offaxisholo.reconstruction.hologram_class import Hologram, ReferenceHologram
+    from offaxisholo.reconstruction.processor_class import HologramProcessor
+
+    rng = np.random.default_rng(seed)
+    ab = aberration()
+    rows = []
+    for name, (truth, flat) in objects().items():
+        holo = hologram(truth + ab, rng, noise)
+        bg = hologram(ab, rng, noise)
+        h = Hologram(holo, DHM)
+        ref = ReferenceHologram(bg, h.first_diffraction_order_pos, DHM)
+        proc = HologramProcessor(h, ref, DHM, {"refractiveIndex": 1.5})
+        cases = [("background", {"compensation_mode": "Background"}),
+                 ("none", {"compensate": False})]
+        for m in modes:
+            cases.append((f"numerical, mask, {m} modes",
+                          {"compensation_mode": "ZernikePolynomial",
+                           "compensation_options": {"mask": flat, "n_modes": m}}))
+            cases.append((f"numerical, automatic, {m} modes",
+                          {"compensation_mode": "ZernikePolynomial",
+                           "compensation_options": {"n_modes": m}}))
+        for label, kwargs in cases:
+            if label == "none":
+                proc.run(propagate=False, **kwargs)
+            else:
+                proc.run(propagate=False, background_hologram=ref if "background" in label else None,
+                         **kwargs)
+            bg_rms, st_rms = detrended_error(np.asarray(proc.phase_map), truth, flat)
+            excluded = None
+            if proc.numerical_compensation is not None and "automatic" in label:
+                fit_mask = proc.numerical_compensation.fit_mask
+                excluded = float(np.mean(~fit_mask[~flat]))  # share of structure pixels excluded
+            rows.append((name, label, bg_rms, st_rms, excluded))
+    return rows
+
+
+def report(rows, out: Path, noise: float):
+    lines = [
+        "# Numerical aberration compensation — synthetic study (P17)",
+        "",
+        "Generated by `tools/numerical_compensation_study.py`. Synthetic 256 × 256 off-axis holograms, carrier",
+        "(64, 64) cycles, aberration in rad over the half-width u, v ∈ [−1, 1]: 3u − 2v + 25(u² + v²) + 6(u² − v²)",
+        f"+ 4uv + 3(u² + v²)u, additive uniform camera noise 0 … {noise} (hologram intensity ≈ 0 … 4), no",
+        "propagation. Error = reconstructed − true phase after a plane fit over the flat background (piston",
+        "and tilt cannot be known absolutely). 'excluded' = share of the structure pixels the automatic",
+        "outlier exclusion removed from the fit (1.0 = the structure was fully ignored).",
+        "",
+        "| object | method | RMS error background / rad | RMS error structure / rad | excluded |",
+        "|---|---|---|---|---|",
+    ]
+    for name, label, bg_rms, st_rms, excluded in rows:
+        ex = "–" if excluded is None else f"{excluded:.2f}"
+        lines.append(f"| {name} | {label} | {bg_rms:.3f} | {st_rms:.3f} | {ex} |")
+    lines += [
+        "",
+        "Reading: values well below 0.1 rad are at the noise level of the background compensation.",
+        "",
+    ]
+    out.write_text("\n".join(lines), encoding="utf-8")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[1])
+    parser.add_argument("--out", type=Path, default=ROOT / "docs" / "numerical_compensation_study.md")
+    parser.add_argument("--modes", type=int, nargs="+", default=[6, 15])
+    parser.add_argument("--noise", type=float, default=0.05)
+    args = parser.parse_args(argv)
+    logging.disable(logging.INFO)
+    rows = run(tuple(args.modes), noise=args.noise)
+    report(rows, args.out, args.noise)
+    for row in rows:
+        print(row)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
