@@ -7,6 +7,10 @@ been done yet, it is started automatically.
 
 Arrays of the GPU backend are converted to NumPy (to_numpy) before plotting or
 saving.
+
+The reworked plots with per-call settings (cmap, font size, scale bar, profiles,
+height maps, debug plot) live in ``offaxisholo.visualization`` (P6);
+``plot_debug`` here is the entry point with the save path of this plotter.
 """
 
 import json
@@ -197,6 +201,24 @@ class DHMPlotter:
         ) as file:
             file.write(json.dumps(info, sort_keys=True, indent=4, default=str))
         np.save(os.path.join(path, name + ".npy"), data)
+
+    def plot_debug(self, holo_class, show_plot=False, save_title=None, **settings):
+        """
+        Debug plot of a HologramProcessor: every reconstruction step, the filter
+        geometry in the spectrum and the parameters that were used
+        (``offaxisholo.visualization.plot_reconstruction_debug``).
+
+        Saved as ``Reconstruction_debug[_<save_title>].png`` in the save path (if
+        set). ``settings`` are fields of ``PlotStyle`` (``fontsize``, ``figsize``,
+        ``dpi``, ``cmap``, ...) and ``cmaps``, ``unit``, ``height_unit``,
+        ``show_parameters``.
+        """
+        from ..visualization import plot_reconstruction_debug
+
+        fig = plot_reconstruction_debug(holo_class, **settings)
+        name = "Reconstruction_debug" + (f"_{save_title}" if save_title else "")
+        self._finish_figure(fig, name, show_plot, dpi=settings.get("dpi", 300))
+        return fig
 
     # --------------------------------------------------------- overview plots
     def plot_spatial_filtering(

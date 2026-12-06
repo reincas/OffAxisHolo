@@ -183,17 +183,6 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
     `offaxisholo` and MIRA imports it (pattern of the `fieldops` formulas, parity test); stitching / fusion of
     reconstructed products stays in MIRA. The "Done when" changes accordingly once confirmed.
 
-- [ ] P6: Rework plotting [phase: B]
-  - Priority: low | Size: M | Depends on: –
-  - Done when: single-image and height plots are reworked in the style of the visualization scripts, and
-    images can be exported directly as PNG / TIFF data without matplotlib (usable as data points like a
-    captured hologram).
-  - Partial 2026-12-05 (`3f1f7ba`): data export without matplotlib done (`io/image_export.py`, float32 TIFF / 16-bit PNG with sidecar scale). Open: rework of the single-image and height plots in the style of the visualization scripts (style decision of the maintainer).
-  - 2026-12-06: the maintainer asked what the question means: which existing plots set the look (colormap, colorbar
-    and scale bar, fonts, profile panels, export size) of the reworked `DHMPlotter` plots. Candidates found: MIRA
-    `mira.visualization.plotter_2d` (`plot_image`, `plot_image_with_profile`) and the current
-    `reconstruction/plotter_class.py`; waits for the maintainer's choice.
-
 - [ ] P10: Further GPU vendors [phase: B]
   - Priority: low | Size: L | Depends on: K14
   - Done when: a PyTorch backend (AMD ROCm, Apple MPS; dispatch for pad, ndimage filters and DCT; MPS has
@@ -369,6 +358,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
     `live` extra waits for DHMConnect DL-C1, the script entry for L1. The `gui` extra may be added now.
 
 ## Done
+- [x] P6: Rework plotting — 2026-12-06 — data export without matplotlib (`io/image_export.py`, `3f1f7ba`); maintainer 2026-12-06: combine the best of the OffAxisHolo and MIRA plotters, every setting per call, add debug plots → `offaxisholo.visualization` (`PlotStyle`, `plot_image`, `plot_image_with_profile`, `plot_height_map`, `plot_reconstruction_debug`), `DHMPlotter.plot_debug`, `plot_reconstruction(mode="debug")`; MIRA counterpart MI-100 — commits: `3d5fb66`, `715905f`.
 
 - [x] P1: Data loader: array input and container comparison — 2026-12-06 — array input (`bf4c89a`); the container part, as clarified by the maintainer (the old docker script was a load function, an exact comparison is legacy): `io/zdc.py` `read_zdc()` returns the frames and the reconstruction metadata (shape, bit depth, wavelength, sensor pixel, magnification, sample pixel = sensor / magnification, never the Koala pixel size (B17), NA, location, capture times) — commits: `9ee8b29`, `7625e99`.
 - [x] L8: User guide — 2026-12-05 — `docs/gui/USER_GUIDE.md` with four screenshots (`docs/gui/img/`) rendered offscreen from synthetic holograms by `tools/gui_screenshots.py`; nfqt fix found on the way (auto-range on new image geometry, nfqt `5384b2c`) — commits: `f4edcc2`.
