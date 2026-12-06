@@ -181,12 +181,6 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
   - Done when: layer stacks and z-scans over many propagation distances run batched on the GPU with
     measured speed-up.
 
-- [ ] P13: Extended documentation of the library [phase: B]
-  - Priority: low | Size: M | Depends on: K15
-  - Done when: an API documentation (e.g. Sphinx; old configuration in `attic/conf.py`) and usage
-    examples for the offline library exist under `docs/`, including the batch workflow
-    `ReconstructionPipeline` (called "docker" in the maintainer's old notes, formerly `DockerImageFile`).
-
 - [ ] P16: Compare compensation before propagation with propagating both fields (found during B5) [phase: B]
   - Priority: low | Size: M | Depends on: real data of a known reference structure at several z
   - Done when: `P_z{E_obj · conj(E_ref) / |E_ref|²}` (current order) and `P_z{E_obj} / P_z{E_ref}` are
@@ -346,6 +340,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
     `live` extra waits for DHMConnect DL-C1, the script entry for L1. The `gui` extra may be added now.
 
 ## Done
+- [x] P13: Extended documentation of the library — 2026-12-06 — `docs/library/USAGE.md` (offline library incl. `ReconstructionPipeline` = former docker; examples run in `tests/test_usage_examples.py`), Sphinx API reference `docs/api` (extra `docs`, built once with Sphinx 9.2; 62 docutils warnings from older docstrings remain, mainly `realtime/core.py`, `realtime/accumulators.py`, `hologram_class.py`) — commits: `965d818`, `cca677a`; found on the way: debug plot lost its size with a style (`1fca28e`).
 - [x] P3: Refractive index out of the DHM preset — 2026-12-06 — the DHM presets hold no refractive index; material presets are generated from the nanofactorysystem registry export (`config/material_registry.py`, `tools/generate_material_presets.py`, SZ2080 regenerated, values unchanged); hand-written material presets and a `refractiveIndex` in DHM parameters load with a warning — commits: `f656a6f`, `9be1607`. (K9 keeps the rest: modes, `unverified` markers, ParameterSet.)
 - [x] P2: Use the scidatacontainer `StructureContainer` in the library — 2026-12-06 — error found: creation never set an author in `meta.json` (scidatacontainer "Author name is missing!"), now `author=` / `email=` with a clear error; `dhm_params` returned legacy keys, now library keys with pixel pitch = sensor pixel / magnification (as `read_zdc`, B17; Koala fallback with warning, hard-coded 63x pitch removed); `ReconstructionPipeline` uses the container parameters over the presets unless a dictionary is given; no real StructureContainer files exist (nanofactorysystem now writes `HologramImage` containers, read by `read_zdc`) — commits: `b375b4d`, `2da13f2`.
 - [x] P4: Clean up `HologramProcessor` — 2026-12-06 — `set_dhm_dict`, `set_material_dict`; the filter placeholder calls the new core module `offaxisholo.preprocessing` (registry, applied as step 0 to object and background hologram); golden results unchanged; decision 2026-12-06: hologram-quality methods in the core, no adapter to MIRA; the first filters follow in P21 — commits: `fd93571`, `99d56ef`.
