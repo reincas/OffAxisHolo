@@ -1000,3 +1000,15 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** full suite 474 passed, 15 skipped (second run; the first run had one failure of `tests/gui/test_app.py::test_run_job_one_per_area_progress_and_cancel`, which passes alone and on the base branch: timing-dependent, not related)
 - **Commits:** `f656a6f` feat(config): generate material presets from the registry export [P3], `9be1607` docs(claude): describe the generated material presets [P3]
 - **Follow-ups:** watch the flaky GUI job test
+
+### 2026-12-06 12:31 CET — [P17] Numerical aberration compensation, synthetic part
+- **Status:** partial (real-data comparison open)
+- **Changes:**
+  - `src/offaxisholo/reconstruction/numerical_compensation.py` (new): `fit_aberration`, `compensate_numerically`, `NumericalCompensation`
+  - `src/offaxisholo/reconstruction/processor_class.py`: `compensation_mode="ZernikePolynomial"` with `compensation_options`, works without background hologram, `numerical_compensation` attribute, metadata label
+  - `tools/numerical_compensation_study.py` (new), `docs/numerical_compensation_study.md` (new), `docs/reconstruction_order.md` §6
+  - `tests/test_numerical_compensation.py` (new): 4 tests
+  - `TODO.md`: P17 status
+- **Tests:** numerical compensation, golden, preprocessing, visualization: 26 passed
+- **Commits:** `a5d13c2` feat(reconstruction): numerical aberration compensation without background [P17], `1176ec5` docs(reconstruction): report the synthetic numerical compensation study [P17]
+- **Follow-ups:** real holograms (none on this PC); enable the mode in `ReconstructionPipeline`
