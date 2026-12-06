@@ -1027,3 +1027,11 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** usage examples, visualization, material presets: 16 passed. Sphinx 9.2 build (scratch venv outside the repository): HTML written, 62 warnings from older docstrings.
 - **Commits:** `1fca28e` fix(visualization): keep the debug figure size when a style is given [P6], `965d818` docs(library): add usage guide and Sphinx API reference [P13], `cca677a` docs(api): fix docstrings that broke the Sphinx build [P13]
 - **Follow-ups:** optional cleanup of the RST formatting of the older docstrings (warnings list from the Sphinx build)
+
+### 2026-12-06 14:02 CET — [P21, K28] Maintainer decisions of 2026-12-06
+- **Status:** done
+- **Changes:**
+  - `TODO.md`: P21 filters chosen (median, Gaussian, hot pixel; speckle reduction stays MIRA fusion), K28 closed (aliases kept)
+- **Tests:** none (todo bookkeeping only)
+- **Commits:** see `docs(todo): record the maintainer decisions of 2026-12-06`
+- **Follow-ups:** overview of open decisions, data and lab tests in `_system/UEBERSICHT_LABOR_DATEN_ENTSCHEIDUNGEN_2026-12-06.md`
