@@ -1,12 +1,51 @@
+"""
+Containers for a printed structure (holograms of the DHM) and an experiment.
+
+``StructureContainer.dhm_params`` returns the DHM parameters stored in the
+container with the key names of the library (``name``, ``dcRadius``,
+``pixelPitch``, ``wavelength``, ``propagationDistance``, ...), so that
+``ReconstructionPipeline`` can use them instead of a preset (P2).
+
+Creating a container needs the author name and e-mail address in
+``meta.json`` (scidatacontainer); pass ``author=`` / ``email=``, put them into
+the ``meta.json`` item, or set them in the scidatacontainer configuration
+(environment variables ``DC_AUTHOR`` / ``DC_EMAIL`` or its config file).
+"""
+
+import warnings
+
 from scidatacontainer import Container
+from scidatacontainer.config import load_config
 
-"""
-Container for the structure_dhm and the experiment.
-ToDo: Define the necessary parameters of a Container!
--> Absprache mit reinhard
-"""
 
-# ToDo: properties für Structure container weiter bearbeiten!
+def _author_meta(kwargs: dict, meta: dict, container_type: str) -> None:
+    """
+    Put ``author`` / ``email`` of the constructor into ``meta`` and check that
+    an author is known (P2: a missing author made every creation fail with the
+    unspecific scidatacontainer error "Author name is missing!").
+    """
+    for key in ("author", "email"):
+        value = kwargs.pop(key, None)
+        if value and not meta.get(key):
+            meta[key] = value
+    if not meta.get("author"):
+        config = kwargs.get("config") or load_config()
+        if not config.get("author"):
+            raise RuntimeError(
+                f"{container_type}: author name missing. Pass author= and email=, "
+                "add them to the 'meta.json' item or set DC_AUTHOR / DC_EMAIL "
+                "(scidatacontainer configuration)."
+            )
+
+
+def _first(mapping, *keys):
+    """Value of the first key present in ``mapping`` (camelCase or snake_case)."""
+    if not isinstance(mapping, dict):
+        return None
+    for key in keys:
+        if mapping.get(key) is not None:
+            return mapping[key]
+    return None
 
 
 class StructureContainer(Container):
@@ -40,6 +79,8 @@ class StructureContainer(Container):
             "Collected Information of a 2PP printed structure. Used for easy handling \
          of all information of the structure. DHM as well as Camera images are saved."
         )
+
+        _author_meta(self.kwargs, meta, self.containerType)
 
         # Update items dictionary
         items["content.json"] = content
@@ -89,39 +130,70 @@ class StructureContainer(Container):
 
     @property
     def dhm_params(self):
-        """Shortcut to the dhm_parameter-parameter data dictionary."""
-        obj_name = self["data/objective.json"]["key"]
-        dc_radius = self["data/objective.json"]["dcRadius"]
-        magnification = self["data/objective.json"]["magnification"]
-        na_objective = self["data/objective.json"]["numericalAperture"]
-        wavelength_m = (
-            self["data/hologram.json"]["device"]["laser"]["wavelengthUm"] * 10**-6
-        )  # um -> m. Note: 10e-6 in Python means 10 * 10^-6 = 1e-5 (wrong).
-        if obj_name == "Zeiss 63x":
-            pixel_pitch_m = [0.0869e-6, 0.0869e-6]  # ToDo implement it for 63 obj
-        else:
-            pixel_pitch_m = [
-                self["data/hologram.json"]["objective"]["xPixelSizeUm"] * 10**-6,
-                self["data/hologram.json"]["objective"]["yPixelSizeUm"] * 10**-6,
-            ]
-        if "propagationDistance" in self["data/hologram.json"]["device"]["dhm"]:
-            propagation_distance = self["data/hologram.json"]["device"]["dhm"][
-                "propagationDistance"
-            ]  # ToDo implement it!
-        else:
-            propagation_distance = 0.0
+        """
+        DHM parameters stored in the container, with the key names of the
+        library (``Hologram`` / ``HologramProcessor``).
 
-        dhm_params = {
-            "objective name": obj_name,
-            "DC radius": dc_radius,
-            "magnification": magnification,
-            "propagation distance": propagation_distance,
-            "wavelength": wavelength_m,
-            "pixel pitch": pixel_pitch_m,
-            "NA objective": na_objective,
+        Keys: ``name`` (objective), ``dcRadius``, ``magnification``,
+        ``numericalAperture``, ``wavelength`` (m), ``pixelPitch`` ([x, y] in m),
+        ``propagationDistance`` (m) and ``pixelPitchSource``. The pixel pitch in the object plane is the sensor
+        pixel size divided by the magnification (same rule as
+        ``offaxisholo.io.read_zdc``; the Koala objective pixel size is wrong for
+        63x, finding B17 of nanofactorysystem); without a sensor pixel size the
+        Koala value is used with a warning. Values that are not stored are
+        left out, so that a preset can fill them.
+
+        Both the old camelCase keys of ``data/objective.json`` (``key``,
+        ``dcRadius``, ``numericalAperture``) and the snake_case keys of the
+        nanofactorysystem objective configuration (``dc_radius``,
+        ``numerical_aperture``) are read.
+        """
+        objective = self["data/objective.json"] if "data/objective.json" in self else {}
+        hologram = self["data/hologram.json"] if "data/hologram.json" in self else {}
+        device = hologram.get("device", {}) if isinstance(hologram, dict) else {}
+        holo_objective = hologram.get("objective", {}) if isinstance(hologram, dict) else {}
+        camera = hologram.get("camera", {}) or device.get("camera", {})
+
+        params = {
+            "name": _first(objective, "key", "name") or _first(holo_objective, "name"),
+            "dcRadius": _first(objective, "dcRadius", "dc_radius", "DC radius"),
+            "magnification": _first(objective, "magnification")
+            or _first(holo_objective, "magnification"),
+            "numericalAperture": _first(
+                objective, "numericalAperture", "numerical_aperture"
+            )
+            or _first(holo_objective, "numericalAperture"),
         }
+        wavelength_um = _first(device.get("laser", {}), "wavelengthUm") or _first(
+            hologram.get("laser", {}) if isinstance(hologram, dict) else {},
+            "wavelengthUm",
+        )
+        if wavelength_um is not None:
+            params["wavelength"] = float(wavelength_um) * 1e-6  # µm -> m
 
-        return dhm_params
+        sensor_um = _first(camera, "pixelSizeUm")
+        magnification = params["magnification"]
+        if sensor_um and magnification:
+            pitch = float(sensor_um) / float(magnification) * 1e-6
+            params["pixelPitch"] = [pitch, pitch]
+            params["pixelPitchSource"] = "sensor pixel / magnification"
+        elif _first(holo_objective, "xPixelSizeUm") is not None:
+            x_um = float(holo_objective["xPixelSizeUm"])
+            y_um = float(_first(holo_objective, "yPixelSizeUm") or x_um)
+            params["pixelPitch"] = [x_um * 1e-6, y_um * 1e-6]
+            params["pixelPitchSource"] = "Koala objective pixel size"
+            warnings.warn(
+                "StructureContainer: pixel pitch taken from the Koala objective "
+                "pixel size (no sensor pixel size stored); it is wrong for 63x "
+                "(finding B17)",
+                stacklevel=2,
+            )
+
+        dhm = device.get("dhm", {})
+        distance = _first(dhm, "propagationDistance")
+        if distance is not None:
+            params["propagationDistance"] = float(distance)
+        return {key: value for key, value in params.items() if value is not None}
 
     @property
     def material_params(self):
@@ -194,6 +266,8 @@ class ExperimentContainer(Container):
         meta = items.get("meta.json", {})
         meta["title"] = "Experiment Information"
         meta["general description"] = "Complete Experiment of a Femtika print."
+
+        _author_meta(self.kwargs, meta, self.containerType)
 
         # Update items dictionary
         items["content.json"] = content

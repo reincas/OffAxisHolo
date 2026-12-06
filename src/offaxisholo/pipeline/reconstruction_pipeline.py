@@ -221,6 +221,37 @@ class ReconstructionPipeline:
         else:
             self.material_dictionary = material_dictionary
 
+        # P2: the parameters stored in a StructureContainer win over the
+        # presets; an explicitly given dictionary wins over the container.
+        if self.structure_zdc_container:
+            self._use_container_parameters(
+                dhm=dhm_dictionary is None, material=material_dictionary is None
+            )
+
+    def _use_container_parameters(self, dhm: bool, material: bool) -> None:
+        """
+        Overlay the DHM (and material) parameters of the StructureContainer on
+        the loaded presets; keys the container does not hold keep the preset
+        value (e.g. the propagation distance when the container has none).
+        """
+        from ..io.structure import StructureContainer
+
+        container = StructureContainer(file=self.data_path)
+        if dhm:
+            stored = container.dhm_params
+            self.dhm_dictionary = {**self.dhm_dictionary, **stored}
+            self.logger.info(
+                f"DHM parameters of the StructureContainer used: {sorted(stored)}"
+            )
+        if material:
+            stored = container.material_params
+            if stored:
+                self.material_dictionary = {**self.material_dictionary, **stored}
+                self.logger.info(
+                    "Material parameters of the StructureContainer used: "
+                    f"{sorted(stored)}"
+                )
+
     @property
     def pixel_pitch(self):
         try:
