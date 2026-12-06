@@ -986,3 +986,17 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** structure, zdc, loader, import hygiene, golden: 46 passed
 - **Commits:** `b375b4d` fix(io): make StructureContainer usable and use its DHM parameters [P2], `2da13f2` docs(claude): describe StructureContainer parameters [P2]
 - **Follow-ups:** none; no real StructureContainer files found on this PC (verification with synthetic containers only)
+
+### 2026-12-06 12:23 CET — [P3] Material presets from the registry export
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/config/material_registry.py` (new): read the registry export, map states to preset keys, write presets
+  - `src/offaxisholo/config/presets.py`: material presets discovered from the folder, warning for hand-written presets
+  - `src/offaxisholo/config/Background_preset/SZ2080.json`: regenerated (1.52 / 1.508 as before; unused placeholder fields dropped)
+  - `src/offaxisholo/reconstruction/processor_class.py`: `refractiveIndex` in DHM parameters → DeprecationWarning, used only without a material index
+  - `tools/generate_material_presets.py` (new), `tests/contracts/material_registry.example.json` (new; export of the nanofactorysystem seed `config/material_seed.csv` made with `MaterialRegistry.export_json`)
+  - `tests/test_material_presets.py` (new): 7 tests
+  - `CLAUDE.md`, `TODO.md`: P3 → Done
+- **Tests:** full suite 474 passed, 15 skipped (second run; the first run had one failure of `tests/gui/test_app.py::test_run_job_one_per_area_progress_and_cancel`, which passes alone and on the base branch: timing-dependent, not related)
+- **Commits:** `f656a6f` feat(config): generate material presets from the registry export [P3], `9be1607` docs(claude): describe the generated material presets [P3]
+- **Follow-ups:** watch the flaky GUI job test
