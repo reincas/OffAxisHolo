@@ -974,3 +974,15 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** `test_preprocessing.py`, `test_offline_golden.py`, `test_import_hygiene.py`, `test_visualization.py`: 47 passed (golden unchanged)
 - **Commits:** `fd93571` feat(preprocessing): add hologram filter module and processor setters [P4], `99d56ef` docs(claude): describe offaxisholo.preprocessing [P4]
 - **Follow-ups:** P21 (maintainer chooses the first filters)
+
+### 2026-12-06 12:18 CET — [P2] StructureContainer usable, its DHM parameters used
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/io/structure.py`: author / e-mail handling on creation (cause of the "metadata error" of the old note), `dhm_params` in library keys (camelCase and snake_case objective keys, pixel pitch sensor / magnification, Koala fallback with warning, hard-coded 63x pitch removed, unstored values left out)
+  - `src/offaxisholo/io/loader.py`: f-string of the `get_dhm_params` error message
+  - `src/offaxisholo/pipeline/reconstruction_pipeline.py`: `_use_container_parameters` (container over preset, explicit dictionary over container)
+  - `tests/test_structure_container.py` (new): 6 tests incl. a full reconstruction from a container
+  - `CLAUDE.md`, `TODO.md`: P2 → Done
+- **Tests:** structure, zdc, loader, import hygiene, golden: 46 passed
+- **Commits:** `b375b4d` fix(io): make StructureContainer usable and use its DHM parameters [P2], `2da13f2` docs(claude): describe StructureContainer parameters [P2]
+- **Follow-ups:** none; no real StructureContainer files found on this PC (verification with synthetic containers only)

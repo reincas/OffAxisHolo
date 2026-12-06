@@ -159,11 +159,6 @@ wish list in its `todo.txt`).
 
 Each item keeps the offline behaviour unchanged unless the todo says otherwise; the golden test decides.
 
-- [ ] P2: Use the scidatacontainer `StructureContainer` in the library [phase: B]
-  - Priority: low | Size: M | Depends on: –
-  - Done when: the error in the metadata generation is found and fixed; when a structure container is
-    used, the DHM parameters stored inside it are used.
-
 - [ ] P3: Refractive index out of the DHM preset [phase: B]
   - Priority: low | Size: S | Depends on: K9
   - Done when: the refractive index leaves the DHM preset; material indices come from the generated
@@ -350,6 +345,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
     `live` extra waits for DHMConnect DL-C1, the script entry for L1. The `gui` extra may be added now.
 
 ## Done
+- [x] P2: Use the scidatacontainer `StructureContainer` in the library — 2026-12-06 — error found: creation never set an author in `meta.json` (scidatacontainer "Author name is missing!"), now `author=` / `email=` with a clear error; `dhm_params` returned legacy keys, now library keys with pixel pitch = sensor pixel / magnification (as `read_zdc`, B17; Koala fallback with warning, hard-coded 63x pitch removed); `ReconstructionPipeline` uses the container parameters over the presets unless a dictionary is given; no real StructureContainer files exist (nanofactorysystem now writes `HologramImage` containers, read by `read_zdc`) — commits: `b375b4d`, `2da13f2`.
 - [x] P4: Clean up `HologramProcessor` — 2026-12-06 — `set_dhm_dict`, `set_material_dict`; the filter placeholder calls the new core module `offaxisholo.preprocessing` (registry, applied as step 0 to object and background hologram); golden results unchanged; decision 2026-12-06: hologram-quality methods in the core, no adapter to MIRA; the first filters follow in P21 — commits: `fd93571`, `99d56ef`.
 - [x] P6: Rework plotting — 2026-12-06 — data export without matplotlib (`io/image_export.py`, `3f1f7ba`); maintainer 2026-12-06: combine the best of the OffAxisHolo and MIRA plotters, every setting per call, add debug plots → `offaxisholo.visualization` (`PlotStyle`, `plot_image`, `plot_image_with_profile`, `plot_height_map`, `plot_reconstruction_debug`), `DHMPlotter.plot_debug`, `plot_reconstruction(mode="debug")`; MIRA counterpart MI-100 — commits: `3d5fb66`, `715905f`.
 
