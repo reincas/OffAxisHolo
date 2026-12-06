@@ -116,15 +116,24 @@ class HologramProcessor(HologramCore):
         save_single=False,
         cmap="gray",
         title=None,
-        mode: Literal["short", "full"] = "short",
+        mode: Literal["short", "full", "debug"] = "short",
         compensation=True,
+        **settings,
     ):
         """
         Plot the reconstruction. 'short' shows hologram, background, final phase
-        and intensity; 'full' shows every intermediate step.
+        and intensity; 'full' shows every intermediate step; 'debug' shows every
+        step with the filter geometry and the parameters used (P6, settings such
+        as ``fontsize``, ``figsize`` or ``cmaps`` are passed on, see
+        ``offaxisholo.visualization.plot_reconstruction_debug``; ``cmap`` and
+        ``save_single`` do not apply).
         """
         if not self.plotter.img_save_path:
             show_plot = True
+        if settings and mode.lower() != "debug":
+            raise TypeError(
+                f"settings {sorted(settings)} are only used by mode='debug'"
+            )
 
         if mode.lower() == "short":
             self.plotter.plot_reconstruction_short(
@@ -143,10 +152,14 @@ class HologramProcessor(HologramCore):
                 cmap=cmap,
                 save_title=title,
             )
+        elif mode.lower() == "debug":
+            self.plotter.plot_debug(
+                self, show_plot=show_plot, save_title=title, **settings
+            )
         else:
             raise ValueError(
-                "Plotting mode can only be 'short' reconstruction or "
-                "'full' reconstruction."
+                "Plotting mode can only be 'short' reconstruction, "
+                "'full' reconstruction or 'debug'."
             )
 
     @property
