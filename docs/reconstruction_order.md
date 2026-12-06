@@ -155,3 +155,7 @@ Assumption: Zeiss 63x preset (pitch 86.9 nm, λ 674.9 nm).
   the phase.
 - Option for later: numerical aberration compensation (Zernike / numerical parametric lens,
   Colomb et al., J. Opt. Soc. Am. A 23, 3177–3190 (2006)). → P17
+  Implemented 2026-12-06 as `compensation_mode="ZernikePolynomial"`
+  (`reconstruction/numerical_compensation.py`: Zernike fit of the unwrapped phase in the hologram
+  plane, structure excluded iteratively or by `mask`); synthetic comparison in
+  `docs/numerical_compensation_study.md`; real-data comparison open.
