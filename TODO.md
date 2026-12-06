@@ -33,7 +33,7 @@ a GUI covers offline analysis, the experiment browser and live operation.
 | 4 | Physics parameters and parameter sets | K9, K10, K11, K20 | – (O1, O2, O5, O11, G4, G7 decided 2026-11-18) |
 | 5 | Optimisation after profiling | C13 | K14 numbers exist |
 | 6 | GUI (observer only, O8 / O9; GUI-E1–E11) | L0, L10, L1, L2, L3, L4, L5, L7, L8, L9, L11–L15; core support K23–K27 | L0 approved by the maintainer; L5 needs DHMConnect DL-C1, DL-B10; L14 needs DL-A12, DL-C4 |
-| B | Package backlog (offline library) | P1–P17, P19, P20 | – |
+| B | Package backlog (offline library) | P1–P17, P19–P21 | – |
 
 Phase 6 can start in parallel to phases 2–5 once K6 exists. Target: Release V1.0 as defined by the
 decision session of 2026-11-17/18 (master plan v0.4). Since G5-new this package runs inside the DHM
@@ -169,17 +169,11 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
   - Done when: the refractive index leaves the DHM preset; material indices come from the generated
     material presets (G7, K9); old presets still load with a warning.
 
-- [ ] P4: Clean up `HologramProcessor` [phase: B]
-  - Priority: low | Size: M | Depends on: –
-  - Done when: `DHMPlotter` is a member of the processor (already true), `set_dhm_dict` and `set_material_dict`
-    exist, and the filter placeholder of `HologramProcessor.run` (`filtering`, `filter_applied`,
-    `available_filters`) calls a new core module `offaxisholo.preprocessing` (hologram-domain quality methods:
-    denoising filters, later combination of holograms taken at several positions, needed for inline holograms);
-    the default (no filter) leaves the golden results unchanged.
-  - Decided 2026-12-06 (maintainer confirmed the proposal): hologram-quality methods stay in `offaxisholo` core,
-    no adapter to MIRA (master plan §4 allows `mira → offaxisholo`, not the reverse); a numeric kernel both need
-    lives in `offaxisholo` and MIRA imports it (pattern of `fieldops`, parity test); stitching / fusion of
-    reconstructed products stays in MIRA. Which filters come first is still open (maintainer).
+- [ ] P21: First hologram filters for `offaxisholo.preprocessing` (from P4) [phase: B]
+  - Priority: low | Size: S | Depends on: maintainer chooses the filters
+  - Done when: the chosen filters (e.g. median or Gaussian denoising, hot-pixel removal) are registered in
+    `offaxisholo.preprocessing`, run with NumPy and CuPy, are tested and selectable in `ReconstructionPipeline`
+    (`list_filters`); the default (no filter) stays unchanged.
 
 - [ ] P10: Further GPU vendors [phase: B]
   - Priority: low | Size: L | Depends on: K14
@@ -356,6 +350,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
     `live` extra waits for DHMConnect DL-C1, the script entry for L1. The `gui` extra may be added now.
 
 ## Done
+- [x] P4: Clean up `HologramProcessor` — 2026-12-06 — `set_dhm_dict`, `set_material_dict`; the filter placeholder calls the new core module `offaxisholo.preprocessing` (registry, applied as step 0 to object and background hologram); golden results unchanged; decision 2026-12-06: hologram-quality methods in the core, no adapter to MIRA; the first filters follow in P21 — commits: `fd93571`, `99d56ef`.
 - [x] P6: Rework plotting — 2026-12-06 — data export without matplotlib (`io/image_export.py`, `3f1f7ba`); maintainer 2026-12-06: combine the best of the OffAxisHolo and MIRA plotters, every setting per call, add debug plots → `offaxisholo.visualization` (`PlotStyle`, `plot_image`, `plot_image_with_profile`, `plot_height_map`, `plot_reconstruction_debug`), `DHMPlotter.plot_debug`, `plot_reconstruction(mode="debug")`; MIRA counterpart MI-100 — commits: `3d5fb66`, `715905f`.
 
 - [x] P1: Data loader: array input and container comparison — 2026-12-06 — array input (`bf4c89a`); the container part, as clarified by the maintainer (the old docker script was a load function, an exact comparison is legacy): `io/zdc.py` `read_zdc()` returns the frames and the reconstruction metadata (shape, bit depth, wavelength, sensor pixel, magnification, sample pixel = sensor / magnification, never the Koala pixel size (B17), NA, location, capture times) — commits: `9ee8b29`, `7625e99`.
