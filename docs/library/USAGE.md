@@ -165,8 +165,23 @@ compensation: `docs/numerical_compensation_study.md`.
 
 ## 8. Hologram filters (preprocessing)
 
-Filters act on the raw holograms before step 1. No filter is built in yet (P21); a filter is a function of the
-hologram that keeps its shape and is registered by name:
+Filters act on the raw holograms (object and background) before step 1; without a filter the reconstruction is
+unchanged. Built in (P21): `"median"` (`size`), `"gaussian"` (`sigma`) and `"hot_pixel"` (`mask` from dark or flat
+frames, or a detection `threshold`). Keep low-pass kernels small against the carrier period: on the example
+hologram (period 2.8 px) `sigma=0.5` changes the phase by about 1 mrad, a 3 × 3 median destroys the fringes.
+
+```python
+from offaxisholo.preprocessing.filters import hot_pixel_map
+
+dark = np.random.default_rng(0).normal(4.0, 1.0, (10, *hologram.shape))  # laser off, 10 frames
+dark[:, 40, 64] += 60.0                                                    # one hot pixel
+mask = hot_pixel_map(dark)                                                 # store it with the camera
+processor.run(filtering=True, filter_applied=[("gaussian", {"sigma": 0.5}), ("hot_pixel", {"mask": mask})])
+print(processor.reconstruction_dict["usedFilter"])                         # the mask as shape and count
+```
+
+`ReconstructionPipeline.run_reconstruction(list_filters=[...])` takes the same list. Own filters are functions of the
+hologram that keep its shape and are registered by name:
 
 ```python
 from offaxisholo import preprocessing
