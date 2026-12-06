@@ -4,10 +4,11 @@ Coordinates the entire reconstruction process, ensuring that all necessary steps
 height calculation) are executed in the physically correct order.
 """
 
+import copy
 import warnings
 from typing import Literal
 
-from .. import backend
+from .. import backend, preprocessing
 from ..utils import get_logger
 from . import fieldops
 from .base_class import HologramCore
@@ -34,6 +35,8 @@ class HologramProcessor(HologramCore):
     for aberration compensation).
 
     Processing order (run):
+        0. Optional hologram-domain filters (offaxisholo.preprocessing) on the
+           object and background hologram (filtering=True, filter_applied).
         1. Spatial filtering of the first diffraction order -> complex field in the
            hologram plane (Hologram.reconstruct).
         2. Aberration compensation with the reference conjugated hologram in the
@@ -57,7 +60,6 @@ class HologramProcessor(HologramCore):
     background: ReferenceHologram = None
     required_dhm_keys = {"propagationDistance", "name", "pixelPitch", "wavelength"}
     refractive_index_default = 1.5  # default value for refractive index
-    available_filters = []  # todo implement filter in the py file and add it here
     unwrapping_methods = ("Fast 2D", "Least Squares")
 
     # compensated field (hologram plane)
@@ -69,8 +71,8 @@ class HologramProcessor(HologramCore):
     # propagated field (focal plane)
     field_propagated = None  # (compensated) field after propagation
 
-    # filtered - to be done!
-    field_filtered = None  # field after filtering (not yet implemented)
+    # hologram after the optional preprocessing filters (None: no filter)
+    hologram_preprocessed = None
 
     # finished fields
     field_reconstructed = None  # final reconstructed complex field
@@ -109,6 +111,41 @@ class HologramProcessor(HologramCore):
 
         self._validate_input()
         self.plotter = DHMPlotter(img_path=saving_path)
+
+    @property
+    def available_filters(self) -> tuple:
+        """Names of the hologram filters registered in offaxisholo.preprocessing."""
+        return preprocessing.available_filters()
+
+    def set_dhm_dict(self, dhm_parameter: dict) -> None:
+        """
+        Replace the DHM parameters (copied; the material dictionary is kept).
+
+        Raises
+        ------
+        AssertionError
+            If a required DHM parameter is missing (the old parameters stay).
+        """
+        params = dict(dhm_parameter)
+        missing = self.required_dhm_keys - params.keys()
+        assert not missing, f"Missing required parameter(s): {missing}"
+        if self.material:
+            params["MaterialDictionary"] = self.material
+        self.params = params
+
+    def set_material_dict(self, material_parameter: dict | None) -> None:
+        """
+        Replace the material parameters; the refractive index of the structure
+        follows ("refractiveIndex", default refractive_index_default).
+        """
+        self.material = dict(material_parameter) if material_parameter else {}
+        if self.material:
+            self.params["MaterialDictionary"] = self.material
+        else:
+            self.params.pop("MaterialDictionary", None)
+        self.refractiveIndex = self.material.get(
+            "refractiveIndex", self.refractive_index_default
+        )
 
     def plot_reconstruction(
         self,
@@ -208,7 +245,7 @@ class HologramProcessor(HologramCore):
         compensate=True,
         compensation_mode: Literal["Background", "ZernikePolynomial"] = "Background",
         filtering=False,
-        filter_applied: list = None,  # todo think of a better name for the list
+        filter_applied: list = None,
         refractive_index=None,
         n_medium=None,
         mode: Literal["developed", "print"] = "developed",
@@ -221,6 +258,13 @@ class HologramProcessor(HologramCore):
 
         Parameters
         ----------
+        filtering : bool
+            Apply hologram-domain filters before the spatial filtering (step 0).
+        filter_applied : list
+            Filter names or (name, options) pairs, see
+            offaxisholo.preprocessing.apply_filters; the same filters are applied
+            to the background hologram, so that the compensation stays consistent.
+            The holograms passed in are not modified.
         prop_dist : float
             Propagation distance in metres. Default: DHM parameter
             "propagationDistance". Set propagate=False to skip propagation.
@@ -268,6 +312,29 @@ class HologramProcessor(HologramCore):
             f"Compensation: {compensate}"
         )
 
+        # 0. Optional hologram-domain filters
+        used_filters = []
+        self.hologram_preprocessed = None
+        if filtering:
+            if filter_applied is None:
+                warnings.warn(
+                    "No filter selected! "
+                    "Please select filter using the variable 'filter_applied'.",
+                    stacklevel=2,
+                )
+                self.logger.info("No filter applied.")
+            elif filter_applied:
+                self.logger.info(f"Applying hologram filters {filter_applied}.")
+                hologram = self._preprocessed(hologram, filter_applied)
+                self.hologram_preprocessed = hologram.data
+                if compensate:
+                    background_hologram = self._preprocessed(
+                        background_hologram, filter_applied
+                    )
+                used_filters = preprocessing.describe_filters(filter_applied)
+        else:
+            self.logger.info("No filter applied.")
+
         # 1. Spatial filtering -> complex field in the hologram plane
         holo_field = hologram.reconstruct(force=True)
 
@@ -301,25 +368,6 @@ class HologramProcessor(HologramCore):
             )
         else:
             self.field_propagated = field
-
-        # Filtering
-        # ToDo: Filtering needs implementation of algorithms
-        if filtering:
-            if filter_applied is None:
-                warnings.warn(
-                    "No filter selected! "
-                    "Please select filter using the variable 'filter_applied'.",
-                    stacklevel=2,
-                )
-                self.logger.info("No filter applied.")
-                filter_applied = []
-            else:
-                self.logger.info("Start applying filters.")
-            for filter_name in filter_applied:
-                if filter_name not in self.available_filters:
-                    raise NotImplementedError(f"Filter {filter_name} not implemented.")
-        else:
-            self.logger.info("No filter applied.")
 
         self.field_reconstructed = self.field_propagated
 
@@ -359,9 +407,20 @@ class HologramProcessor(HologramCore):
             "structureMode": mode,
             "refractiveIndex_used": refractive_index,
             "refractiveIndexMedium_used": n_medium,
-            "usedFilter": "Filtering not yet implemented.",
+            "usedFilter": used_filters if used_filters else "None",
             "DHM Dictionary": self.params,
         }
+
+    @staticmethod
+    def _preprocessed(hologram, filters):
+        """
+        Copy of ``hologram`` with filtered data; the position of the first order
+        and the mask radius are kept, the reconstruction is recomputed.
+        """
+        filtered = copy.copy(hologram)
+        filtered.data = preprocessing.apply_filters(hologram.data, filters)
+        filtered.finished_reconstruction = False
+        return filtered
 
     def propagate(
         self,
