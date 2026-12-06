@@ -925,3 +925,24 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** new tests + `tests/test_offline_golden.py` + import hygiene 37 passed
 - **Commits:** `bf4c89a` feat(io): accept numpy arrays in DataLoader [P1]
 - **Follow-ups:** what the old docker script compared in `.zdc` containers (maintainer)
+
+### 2026-12-06 01:03 CET — [P1] Load .zdc containers with their reconstruction metadata
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/io/zdc.py` (new): `read_zdc()` → `ZdcCapture` (frames as one stack, metadata: type, shape, bit depth, wavelength, sensor pixel, magnification, sample pixel = sensor / magnification, Koala pixel only reported (B17), NA, objective, location, capture times)
+  - `tests/test_zdc_loader.py` (new): 3 tests (DHM and camera containers, refused containers)
+  - `CLAUDE.md`: `io/zdc.py`
+  - `TODO.md`: P1 → Done; P4 proposal and P6 explanation recorded
+- **Tests:** `tests/test_zdc_loader.py` 3 passed (targeted; `DataLoader` unchanged, golden not affected)
+- **Commits:** `9ee8b29` feat(io): load .zdc capture containers with their reconstruction metadata [P1], `7625e99` docs(io): describe read_zdc [P1]
+- **Follow-ups:** P4 (maintainer to confirm the proposal: hologram-quality methods stay in offaxisholo core), P6 (style template)
+
+### 2026-12-06 01:03 CET — [L15] Build the offline viewer EXE
+- **Status:** partial (test protocol on a PC without Python open)
+- **Changes:**
+  - `tools/exe/offaxisholo_viewer.py` (new): PyInstaller entry (the relative import of `gui/__main__.py` fails when frozen)
+  - `docs/gui/EXE.md`: working build commands; build of 2026-12-06 (PyInstaller 6.22.3, Python 3.14.10, 412 MB, archive SHA-256 `e368d4ef…f7c1`), smoke test
+  - `TODO.md`: L15 status
+- **Tests:** smoke test: the EXE starts on the build PC and shows the main window after 25 s, no error dialog
+- **Commits:** `ad8bffa` build(gui): build the offline viewer EXE and record the build [L15]
+- **Follow-ups:** test protocol of `docs/gui/EXE.md` on a PC without Python (maintainer); build output in `Code/_exe_build/` (not versioned)
