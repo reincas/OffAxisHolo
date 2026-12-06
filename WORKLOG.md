@@ -1059,3 +1059,13 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** filters, preprocessing, usage examples, golden, import hygiene: 57 passed, 1 skipped (gpu)
 - **Commits:** `d8f5bd2` feat(preprocessing): add median, Gaussian and hot-pixel hologram filters [P21], `7847ffc` docs(preprocessing): document the built-in hologram filters [P21]
 - **Follow-ups:** P24; the golden base needs dark and flat frames per camera / objective (added to the data document)
+
+### 2026-12-06 19:05 CET — [P17] Numerical compensation in ReconstructionPipeline
+- **Status:** partial (P17 stays open for real holograms)
+- **Changes:**
+  - `src/offaxisholo/pipeline/reconstruction_pipeline.py`: `compensation_method="ZernikePolynomial"` works (constructor, dialog, run, data loading)
+  - `tests/test_numerical_compensation.py`, `tests/test_progress_cancel.py`: pipeline tests
+  - `docs/library/USAGE.md` §7; `TODO.md`: P17 status
+- **Tests:** numerical compensation, progress / dialogs, golden, import hygiene: 44 passed
+- **Commits:** `12d6132` feat(pipeline): enable the numerical compensation in ReconstructionPipeline [P17]
+- **Follow-ups:** real pairs from the golden base

@@ -204,8 +204,9 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
     (`reconstruction/numerical_compensation.py`), study in `docs/numerical_compensation_study.md`: with 15 modes the
     structure error equals the background compensation, background residual ≈ 0.04 rad, automatic structure
     exclusion works for compact structures. Open: real holograms (object + background of the same field; none on
-    this PC) with `tools/numerical_compensation_study.py` extended to real pairs; enabling the mode in
-    `ReconstructionPipeline` (still raises NotImplementedError there).
+    this PC) with `tools/numerical_compensation_study.py` extended to real pairs. Pipeline enabled 2026-12-06 (12d6132):
+    `ReconstructionPipeline(compensation_method="ZernikePolynomial")` without background file. Real pairs: golden base
+    protocol A / B (`_system/DATENBEDARF_UND_GOLDEN_BASE_2026-12-06.md`).
 
 - [ ] P20: Study subpixel carrier and residual tilt (GUI-E7) [phase: B]
   - Decided 2026-12-05 (maintainer): Study wanted: synthetic part now, real part with K9 / real series; the default stays unchanged until a decision on the result.
