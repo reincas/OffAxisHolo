@@ -180,7 +180,31 @@ print(processor.reconstruction_dict["usedFilter"])
 preprocessing.unregister_filter("example_scale")
 ```
 
-## 9. Plots
+## 9. Speckle fusion of several positions
+
+Coherent noise (speckle, parasitic fringes) is fixed in the camera frame, the structure moves with the stage. Fields
+of the same structure taken at a few µm shifted positions are registered with sub-pixel accuracy, freed from their
+piston (and optionally tilt) and averaged as complex fields (P22, maintainer method of 2026-12-06; at least 9
+positions, decision M4). Reconstruct each position with the same parameters, then:
+
+```python
+from offaxisholo.reconstruction.speckle_fusion import fourier_shift, fuse_fields, fuse_processors
+
+field = processor.field_reconstructed
+# stand-in for real captures: the same field at shifted positions
+captures = [fourier_shift(field, shift) for shift in [(0, 0), (2.5, -1.0), (-1.5, 3.0)]]
+fused = fuse_fields(captures, border_px=8, fit_tilt=True, iterations=2)
+print(fused.shifts_px[1], fused.pistons_rad[1])   # (row, column) px against field 0, rad
+phase = fused.phase                                # wrapped; NaN where fewer than min_count fields are valid
+record = fused.to_record()                         # shifts, pistons, tilts, residuals as plain data
+# with one HologramProcessor per position: fuse_processors(processors, border_px=8)
+```
+
+The result is in the frame of `reference_index` (default the first field). `reference_mask=` restricts the
+piston / tilt fit to the substrate. Unwrap the fused phase with the usual unwrapping functions. Stitching of tiles
+with stage positions stays in MIRA (`mira.mosaic`).
+
+## 10. Plots
 
 `offaxisholo.visualization` (loads matplotlib; the core does not). Every setting can be given per call; a
 `PlotStyle` keeps a set of settings.
@@ -213,7 +237,7 @@ plot_reconstruction_debug(processor, style=style, save_path=out / "debug.png")  
 
 `processor.plot_reconstruction(mode="short" | "full" | "debug")` keeps the figures of the former `DHMPlotter`.
 
-## 10. Export as image data
+## 11. Export as image data
 
 ```python
 from offaxisholo.io.image_export import export_data_image, read_data_image
@@ -224,7 +248,7 @@ assert np.allclose(read_data_image(path), processor.height_profile * 1e6)
 
 TIFF keeps float values; PNG is scaled to 16 bit with the scale in a JSON sidecar.
 
-## 11. Batch processing with `ReconstructionPipeline`
+## 12. Batch processing with `ReconstructionPipeline`
 
 `ReconstructionPipeline` (formerly the "docker" script, `DockerImageFile`) loads a file, reconstructs it and saves
 plots and arrays. Here with the example holograms written as 16-bit PNG files:
@@ -253,7 +277,7 @@ print(pipeline.processor.height_profile.shape)
 background and DHM parameters. Without `background_data_path` the pipeline asks with dialogs (tkinter by default,
 `dialogs=` for a GUI).
 
-## 12. GPU
+## 13. GPU
 
 ```python skip
 import offaxisholo as oah
@@ -266,7 +290,7 @@ phase = oah.to_numpy(processor.phase_map)
 
 Details (precision, unwrapping on the CPU): README section "GPU Backend".
 
-## 13. API reference
+## 14. API reference
 
 The API reference is generated from the docstrings with Sphinx (`docs/api/`):
 
