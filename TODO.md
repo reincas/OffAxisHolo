@@ -160,8 +160,12 @@ wish list in its `todo.txt`).
 Each item keeps the offline behaviour unchanged unless the todo says otherwise; the golden test decides.
 
 - [ ] P21: First hologram filters for `offaxisholo.preprocessing` (from P4) [phase: B]
-  - Priority: low | Size: S | Depends on: maintainer chooses the filters
-  - Done when: the chosen filters (e.g. median or Gaussian denoising, hot-pixel removal) are registered in
+  - Priority: low | Size: S | Depends on: –
+  - Decided 2026-12-06 (maintainer): median, Gaussian and hot-pixel removal (the maintainer doubts the hot-pixel filter
+    helps; it is evaluated on the golden base). The speckle reduction over several positions (reconstruct, remove
+    piston, align with sub-pixel accuracy, average) works on reconstructed fields and exists as the MIRA speckle fusion
+    (MI-30, `MosaicConfig.fusion()`); it stays in MIRA (decision P4) and is evaluated with protocol D of the golden base.
+  - Done when: the chosen filters (median, Gaussian, hot-pixel removal) are registered in
     `offaxisholo.preprocessing`, run with NumPy and CuPy, are tested and selectable in `ReconstructionPipeline`
     (`list_filters`); the default (no filter) stays unchanged.
 
@@ -310,19 +314,6 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Blocked
 <!-- Format: todo as above, plus the line "Blocked by: <reason or ID>". -->
-- [ ] K28: Remove the deprecated field names `z`, `wavelength`, `pixel_pitch` (found during K26) [phase: 6]
-  - Decided 2026-12-05 (maintainer): Only the new names are written (already so); the old JSON keys `z`, `wavelength`, `pixel_pitch` stay readable for old files; the Python aliases (`renamed_fields`, old keyword arguments) are removed after one release with the warning.
-  - Priority: low
-  - Size: S
-  - Depends on: K26; DHMConnect and MIRA switched to the new names
-  - Done when: DHMConnect `tests/test_worker.py` and MIRA `tests/test_experiment_file.py` (both build
-    `DHMConfig(wavelength=…, pixel_pitch=…)`) use `wavelength_m` / `pixel_pitch_m` (a todo in each repository);
-    after a release with the warning, the maintainer decides whether `renamed_fields` and the old JSON keys are
-    removed (BREAKING CHANGE) or kept for reading old files.
-  - Status 2026-12-04: the prerequisites are done (DHMConnect `ed4c3ae`, MIRA `2065a9e`: both tests use `wavelength_m` /
-    `pixel_pitch_m`). Open: the maintainer's decision on removing `renamed_fields` and the old JSON keys.
-  - Status 2026-12-05: per the decision the old JSON keys stay readable (already so) and the Python aliases go after one release with the warning; no release has been tagged yet (version 0.1.0, no tag). Blocked by: a release of OffAxisHolo with the DeprecationWarning (maintainer tags / pushes it).
-
 - [ ] B3: Split the dependencies (carried over, partial) [phase: 0]
   - Priority: medium
   - Size: S
@@ -340,6 +331,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
     `live` extra waits for DHMConnect DL-C1, the script entry for L1. The `gui` extra may be added now.
 
 ## Done
+- [x] K28: Remove the deprecated field names `z`, `wavelength`, `pixel_pitch` — 2026-12-06 — closed by decision: the maintainer keeps the Python aliases and the old JSON keys permanently; only the new names are written; no release tag needed.
 - [x] P13: Extended documentation of the library — 2026-12-06 — `docs/library/USAGE.md` (offline library incl. `ReconstructionPipeline` = former docker; examples run in `tests/test_usage_examples.py`), Sphinx API reference `docs/api` (extra `docs`, built once with Sphinx 9.2; 62 docutils warnings from older docstrings remain, mainly `realtime/core.py`, `realtime/accumulators.py`, `hologram_class.py`) — commits: `965d818`, `cca677a`; found on the way: debug plot lost its size with a style (`1fca28e`).
 - [x] P3: Refractive index out of the DHM preset — 2026-12-06 — the DHM presets hold no refractive index; material presets are generated from the nanofactorysystem registry export (`config/material_registry.py`, `tools/generate_material_presets.py`, SZ2080 regenerated, values unchanged); hand-written material presets and a `refractiveIndex` in DHM parameters load with a warning — commits: `f656a6f`, `9be1607`. (K9 keeps the rest: modes, `unverified` markers, ParameterSet.)
 - [x] P2: Use the scidatacontainer `StructureContainer` in the library — 2026-12-06 — error found: creation never set an author in `meta.json` (scidatacontainer "Author name is missing!"), now `author=` / `email=` with a clear error; `dhm_params` returned legacy keys, now library keys with pixel pitch = sensor pixel / magnification (as `read_zdc`, B17; Koala fallback with warning, hard-coded 63x pitch removed); `ReconstructionPipeline` uses the container parameters over the presets unless a dictionary is given; no real StructureContainer files exist (nanofactorysystem now writes `HologramImage` containers, read by `read_zdc`) — commits: `b375b4d`, `2da13f2`.
