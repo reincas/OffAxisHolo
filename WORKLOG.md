@@ -946,3 +946,19 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** smoke test: the EXE starts on the build PC and shows the main window after 25 s, no error dialog
 - **Commits:** `ad8bffa` build(gui): build the offline viewer EXE and record the build [L15]
 - **Follow-ups:** test protocol of `docs/gui/EXE.md` on a PC without Python (maintainer); build output in `Code/_exe_build/` (not versioned)
+
+### 2026-12-06 09:22 CET — [P6] Plot style, single plots and reconstruction debug plot
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/visualization/__init__.py` (new): public plotting API
+  - `src/offaxisholo/visualization/style.py` (new): `PlotStyle`, `resolve_style`, colour limits, font hierarchy, scale bar, saving; field names shared with `mira.visualization.style`
+  - `src/offaxisholo/visualization/plots.py` (new): `plot_image`, `plot_image_with_profile`, `plot_height_map`
+  - `src/offaxisholo/visualization/debug.py` (new): `plot_reconstruction_debug`, `reconstruction_parameters`
+  - `src/offaxisholo/reconstruction/plotter_class.py`: `DHMPlotter.plot_debug` (other defaults unchanged)
+  - `src/offaxisholo/reconstruction/processor_class.py`: `plot_reconstruction(mode="debug", **settings)`; settings in other modes raise
+  - `tests/test_visualization.py` (new): 8 tests
+  - `CLAUDE.md`: architecture entry
+  - `TODO.md`: P6 → Done
+- **Tests:** `tests/test_visualization.py` 8 passed; full suite 456 passed, 15 skipped (golden and import hygiene included). Debug and profile plots checked visually on the golden synthetic hologram. black / ruff not run (not installed in the available venvs).
+- **Commits:** `3d5fb66` feat(visualization): add PlotStyle, single plots and debug plot [P6], `715905f` docs(claude): describe offaxisholo.visualization [P6]
+- **Follow-ups:** MIRA counterpart MI-100 (same `PlotStyle` fields, detection debug plot). Optional later: the old overview plots of `DHMPlotter` could take a `PlotStyle` too (defaults must stay).
