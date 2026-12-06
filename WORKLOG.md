@@ -1012,3 +1012,4 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** numerical compensation, golden, preprocessing, visualization: 26 passed
 - **Commits:** `a5d13c2` feat(reconstruction): numerical aberration compensation without background [P17], `1176ec5` docs(reconstruction): report the synthetic numerical compensation study [P17]
 - **Follow-ups:** real holograms (none on this PC); enable the mode in `ReconstructionPipeline`
+- **Correction:** the timestamp of this entry is wrong; system time was 2026-12-06 12:27 CET.
