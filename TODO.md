@@ -153,16 +153,11 @@ wish list in its `todo.txt`).
   - Done when: a PyInstaller build of the offline viewer (no live mode, no hardware) is documented with a test
     protocol (open a file, reconstruct, export) and the SHA-256 of the build; the uv environment stays the standard.
   - Status 2026-12-05: build procedure (PyInstaller, live and remote excluded) and test protocol in `docs/gui/EXE.md` (`bbbb5ef`); open: run the build and the protocol on a PC without Python (PyInstaller not installed here).
+  - Status 2026-12-06 (maintainer: install PyInstaller and build): built with PyInstaller 6.22.3 / Python 3.14.10 in a build environment outside the repository (`Code/_exe_build/`), archive SHA-256 and smoke test (main window opens) in `docs/gui/EXE.md`; the documented entry was wrong (relative import of `gui/__main__.py`), now `tools/exe/offaxisholo_viewer.py`. Open: the test protocol on a PC without Python (maintainer).
 
 ### Phase B — Package backlog (offline library; from `src/offaxisholo/ToDos.txt`)
 
 Each item keeps the offline behaviour unchanged unless the todo says otherwise; the golden test decides.
-
-- [ ] P1: Data loader: array input and container comparison [phase: B]
-  - Priority: low | Size: M | Depends on: –
-  - Done when: `DataLoader` is checked for sufficiency, accepts `np.ndarray` input, and compares `.zdc`
-    containers as the old docker script did; tests on small fixtures.
-  - Partial 2026-12-05 (`bf4c89a`): array input done (same preparation as image files). Open: the `.zdc` container comparison — needs a description of what the old docker script compared (maintainer).
 
 - [ ] P2: Use the scidatacontainer `StructureContainer` in the library [phase: B]
   - Priority: low | Size: M | Depends on: –
@@ -179,6 +174,14 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
   - Done when: `DHMPlotter` is a member of the processor, `set_dhm_dict` and `set_material_dict` exist,
     and the image filters that belong to MIRA are removed (after the maintainer confirms no caller needs
     them).
+  - Maintainer 2026-12-06: the filters were meant to make holograms less noisy; further hologram-quality methods
+    (e.g. combining holograms taken at several positions) are planned, and their quality is essential for using
+    inline holograms. Proposal (Claude, waits for the maintainer): keep hologram-domain quality methods in
+    `offaxisholo` core (a `preprocessing` module) instead of moving them to MIRA or calling MIRA through an adapter
+    — the dependency rule of the master plan (§4) allows `mira → offaxisholo` but not `offaxisholo core → mira`, so an
+    adapter would create a cycle; a numeric kernel both need (e.g. sub-pixel shift estimation) lives in
+    `offaxisholo` and MIRA imports it (pattern of the `fieldops` formulas, parity test); stitching / fusion of
+    reconstructed products stays in MIRA. The "Done when" changes accordingly once confirmed.
 
 - [ ] P6: Rework plotting [phase: B]
   - Priority: low | Size: M | Depends on: –
@@ -186,6 +189,10 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
     images can be exported directly as PNG / TIFF data without matplotlib (usable as data points like a
     captured hologram).
   - Partial 2026-12-05 (`3f1f7ba`): data export without matplotlib done (`io/image_export.py`, float32 TIFF / 16-bit PNG with sidecar scale). Open: rework of the single-image and height plots in the style of the visualization scripts (style decision of the maintainer).
+  - 2026-12-06: the maintainer asked what the question means: which existing plots set the look (colormap, colorbar
+    and scale bar, fonts, profile panels, export size) of the reworked `DHMPlotter` plots. Candidates found: MIRA
+    `mira.visualization.plotter_2d` (`plot_image`, `plot_image_with_profile`) and the current
+    `reconstruction/plotter_class.py`; waits for the maintainer's choice.
 
 - [ ] P10: Further GPU vendors [phase: B]
   - Priority: low | Size: L | Depends on: K14
@@ -363,6 +370,7 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 
 ## Done
 
+- [x] P1: Data loader: array input and container comparison — 2026-12-06 — array input (`bf4c89a`); the container part, as clarified by the maintainer (the old docker script was a load function, an exact comparison is legacy): `io/zdc.py` `read_zdc()` returns the frames and the reconstruction metadata (shape, bit depth, wavelength, sensor pixel, magnification, sample pixel = sensor / magnification, never the Koala pixel size (B17), NA, location, capture times) — commits: `9ee8b29`, `7625e99`.
 - [x] L8: User guide — 2026-12-05 — `docs/gui/USER_GUIDE.md` with four screenshots (`docs/gui/img/`) rendered offscreen from synthetic holograms by `tools/gui_screenshots.py`; nfqt fix found on the way (auto-range on new image geometry, nfqt `5384b2c`) — commits: `f4edcc2`.
 - [x] L14: Remote computation for embedded use on the Work-PC (GUI-E2) — 2026-12-05 — sources declare `compute` (`local` / `remote` / `none`); `RemoteCompute` sends demodulation, z re-propagation, unwrapping, display spectrum and stability map to the DHM service (`client.previews`, newest request wins); `make_compute("remote_only")` makes every local computation raise; tested against `dhmconnect.testing.InProcessService(previews=True)`; `offaxisholo-gui --compute remote_only --host …`. Remote probe series need a service source (not sent fields) — commits: `981c5fb` `232cf6a` .
 - [x] L4: Experiment browser — 2026-12-05 — `gui/panels/browser.py`: tree substrate / experiment → structure → capture (phase, layer) from K12, stored products shown, frames (file or raw archive) loaded with an optional background capture, captures reconstructed again with frame count and selection policy, batch export per capture — commits: `496f2f9` `6d95e13` .
