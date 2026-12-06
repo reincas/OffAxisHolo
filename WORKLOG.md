@@ -1035,3 +1035,15 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** none (todo bookkeeping only)
 - **Commits:** see `docs(todo): record the maintainer decisions of 2026-12-06`
 - **Follow-ups:** overview of open decisions, data and lab tests in `_system/UEBERSICHT_LABOR_DATEN_ENTSCHEIDUNGEN_2026-12-06.md`
+
+### 2026-12-06 18:30 CET — [P22] Speckle fusion of several positions
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/reconstruction/speckle_fusion.py` (new): two-stage sub-pixel registration, Fourier shift, fusion with piston / tilt / reference mask / min_count / iterations, `fuse_processors`, `FusionResult`
+  - `tests/test_speckle_fusion.py` (new): synthetic tests incl. camera-fixed speckle with 9 positions and CuPy parity (gpu)
+  - `docs/library/USAGE.md`: section 9 speckle fusion (later sections renumbered); `docs/api/offline.rst`: module entry
+  - `CLAUDE.md`: architecture entry, scope exception in system context and rule 7
+  - `TODO.md`: decision P22, P22 → Done, P21 note updated, new P23 (real data, protocol D)
+- **Tests:** `tests/test_speckle_fusion.py` 13 passed, 1 skipped (gpu); `test_offline_golden.py`, `test_import_hygiene.py`, `test_usage_examples.py` passed. black / ruff not installed in the test venv.
+- **Commits:** `82c38d3` feat(reconstruction): add speckle fusion of shifted fields [P22], `e5da55f` docs(reconstruction): document the speckle fusion and its scope [P22]
+- **Follow-ups:** P23 (real data); MIRA MI-103 (use or mirror the kernel)

@@ -31,6 +31,11 @@ Hologram filters
 
 .. automodule:: offaxisholo.preprocessing
 
+Speckle fusion
+--------------
+
+.. automodule:: offaxisholo.reconstruction.speckle_fusion
+
 Batch pipeline
 --------------
 
