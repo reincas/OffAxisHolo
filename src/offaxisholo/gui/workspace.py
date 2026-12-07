@@ -86,6 +86,8 @@ class Workspace:
         self.controller.failed.connect(window.show_status)
         self.parameters.parameter_set_loaded.connect(self._on_parameter_set)
         self.source.opened.connect(window.add_recent)
+        self.source.opened.connect(self._detect_preset)
+        self.parameters.preset_selected.connect(self._on_preset)
         self.demod.saved.connect(
             lambda path: window.show_status(
                 window.tr("New parameter-set version written: ") + path
@@ -94,6 +96,7 @@ class Workspace:
         window.recent_requested.connect(self.source.open_file)
         self._add_actions()
         window.destroyed.connect(lambda *_: self.shutdown())
+        self._restore_preset()
 
     def _add_actions(self) -> None:
         w = self.window
@@ -207,15 +210,45 @@ class Workspace:
         """Export the shown reconstruction into a new bundle below ``folder``."""
         from .export import export_reconstruction
 
-        parameter_set = self.parameters.parameter_set or {}
         path = export_reconstruction(
             folder,
             self.controller,
             operator=self.window.operator,
-            parameter_set_id=parameter_set.get("parameter_set_id", ""),
+            parameter_set_id=self.parameters.source_id,
         )
         self.window.show_status(self.window.tr("Exported to ") + str(path))
         return path
+
+    # -- DHM presets (L18) -----------------------------------------------------------
+    def _restore_preset(self) -> None:
+        """Choose the preset of the last session again (applied to the next
+        hologram)."""
+        from .presets import preset_names
+
+        name = getattr(self.window.state, "preset", "")
+        if name in preset_names():
+            self.parameters.select_preset(name)
+
+    def _detect_preset(self, path: str) -> None:
+        """A ``.zdc`` container names its objective: choose the matching preset unless a
+        parameter set is loaded."""
+        from .presets import detect_preset
+
+        if self.parameters.parameter_set is not None:
+            return
+        name = detect_preset(path)
+        if name and name != self.parameters.preset_name:
+            self.parameters.select_preset(name)
+            self.window.show_status(
+                self.window.tr(
+                    "Preset {name} chosen from the objective of the file."
+                ).format(name=name)
+            )
+
+    def _on_preset(self, name: str) -> None:
+        self.window.state.preset = name
+        if name:
+            self.demod.set_parameter_set(None)
 
     def _on_parameter_set(self, parameter_set: dict, path: str) -> None:
         self.demod.set_parameter_set(parameter_set)

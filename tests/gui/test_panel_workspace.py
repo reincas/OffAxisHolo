@@ -221,3 +221,79 @@ def test_panel_buttons_open_their_dialogs(
     with qtbot.waitSignal(workspace.demod.saved, timeout=5000):
         qtbot.mouseClick(workspace.demod.save_button, Qt.LeftButton)
     assert len(list(out.glob("*.json"))) == 1
+
+
+@pytest.fixture
+def synthetic_preset(monkeypatch):
+    """A DHM preset "Synthetic" matching ``synthetic_source`` (L18)."""
+    from synthetic_dhm import PITCH, WAVELENGTH
+
+    import offaxisholo.config.presets as library
+
+    preset = {
+        "name": "Synthetic",
+        "dcRadius": 10,
+        "magnification": 1.0,
+        "pixelPitch": [PITCH, PITCH],
+        "wavelength": WAVELENGTH,
+        "propagationDistance": 1e-6,
+    }
+    original = library.load_dhm_preset
+    monkeypatch.setattr(
+        library, "DHM_PRESETS", {**library.DHM_PRESETS, "Synthetic": ""}
+    )
+    monkeypatch.setattr(
+        library,
+        "load_dhm_preset",
+        lambda name: dict(preset) if name == "Synthetic" else original(name),
+    )
+    return preset
+
+
+def test_preset_workflow_hologram_background_reconstruction(
+    qtbot, window, tmp_path, synthetic_source, synthetic_preset
+):
+    """Preset of the last session → open hologram (order located) → open background →
+    reconstruction, without typing a single value (L18, L19)."""
+    from offaxisholo.gui.workspace import build_workspace
+
+    window.state.preset = "Synthetic"
+    ws = build_workspace(window)
+    ws.controller._timer.setInterval(1)
+    try:
+        params = ws.parameters
+        assert params.preset_box.currentData() == "Synthetic"
+        assert "open a hologram" in params.message.text()
+        holo, bg = _write_inputs(tmp_path, synthetic_source)
+        ws.source.open_file(holo)
+        config = ws.controller.config
+        assert config.demod.order == (-32, -32)
+        assert config.propagation.z_m == pytest.approx((1e-6,))
+        assert params.dc_radius_box.value() == 10
+        assert params.z_spin.value() == pytest.approx(1.0)
+        with qtbot.waitSignal(ws.controller.display_ready, timeout=10000):
+            ws.source.open_background(bg)
+        assert ws.views.phase.data.shape == (128, 128)
+        assert params.source_id == "preset:Synthetic"
+        assert not ws.demod.save_button.isEnabled()  # presets are not parameter sets
+
+        params.z_spin.setValue(3.0)  # a new hologram keeps the chosen z
+        ws.source.open_file(holo)
+        assert ws.controller.z_m == pytest.approx(3e-6)
+
+        from offaxisholo.config.parameter_set import save_parameter_set
+
+        example = json.loads(
+            (CONTRACTS / "ParameterSet.example.json").read_text(encoding="utf-8")
+        )
+        example["objective"]["pixel_um"] = [0.1, 0.1]
+        example["camera"]["roi_shape_px"] = [128, 128]
+        example["reconstruction"]["crop_px"] = 128
+        example["reconstruction"]["mask"]["size_px"] = 30
+        save_parameter_set(example, tmp_path / "set.json")
+        params.load_parameter_set(tmp_path / "set.json", dc_radius=10)
+        assert params.preset_box.currentIndex() == 0
+        assert params.source_id == example["parameter_set_id"]
+        assert window.state.preset == ""
+    finally:
+        ws.shutdown()

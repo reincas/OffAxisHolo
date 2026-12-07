@@ -49,12 +49,16 @@ class AppState:
         reopened automatically.
     parameter_set_path : str
         Last parameter set file loaded (empty: none).
+    preset : str
+        Last DHM preset used (empty: none); chosen again on the next start, applied to
+        the next opened hologram (L18).
     """
 
     operator: str = field(default_factory=default_operator)
     recent_files: list[str] = field(default_factory=list)
     last_source: dict[str, Any] = field(default_factory=dict)
     parameter_set_path: str = ""
+    preset: str = ""
 
     def add_recent(self, path: str) -> None:
         """Put ``path`` first in the recent-file list (no duplicates, at most 10)."""
@@ -72,7 +76,13 @@ class AppState:
         defaults."""
         known = {
             k: data[k]
-            for k in ("operator", "recent_files", "last_source", "parameter_set_path")
+            for k in (
+                "operator",
+                "recent_files",
+                "last_source",
+                "parameter_set_path",
+                "preset",
+            )
             if k in data
         }
         state = cls(**known)
@@ -81,4 +91,6 @@ class AppState:
         state.recent_files = [str(p) for p in state.recent_files][:_MAX_RECENT]
         if not state.operator:
             state.operator = default_operator()
+        if not isinstance(state.preset, str):
+            state.preset = ""
         return state

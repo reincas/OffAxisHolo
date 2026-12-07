@@ -1,6 +1,8 @@
 """Parameter panel (L3): parameter set, demodulation, compensation, z, unwrapping, phase
 view.
 
+The parameters come from a library DHM preset (L18, ``gui/presets.py``; the first order
+is located on every opened hologram) or from a parameter set (DHMConnect contract).
 Forms come from the field metadata of the configuration classes (K26,
 ``nfqt.forms.ParamForm``). The z slider re-propagates the cached compensated field
 (controller, ``ReconstructionSession``). Parameter sets are loaded with
@@ -42,21 +44,40 @@ class ParametersPanel(QWidget):
     -------
     parameter_set_loaded(dict, str)
         The loaded set and its path.
+    preset_selected(str)
+        Name of the DHM preset now in use ("" when a parameter set replaced it).
     """
 
     parameter_set_loaded = Signal(dict, str)
+    preset_selected = Signal(str)
 
     def __init__(self, controller, parent: QWidget | None = None):
         super().__init__(parent)
         from ...realtime.config import CompensationConfig, DemodConfig
         from ...realtime.unwrapping import METHODS
+        from ..presets import preset_names
 
         self.controller = controller
         self.parameter_set: dict | None = None
+        self.preset_name: str | None = None
         self._syncing = False
 
-        set_box = QGroupBox(self.tr("Parameter set"), self)
+        set_box = QGroupBox(self.tr("Preset or parameter set"), self)
         set_layout = QVBoxLayout(set_box)
+        self.preset_box = QComboBox(set_box)
+        self.preset_box.addItem(self.tr("– choose a DHM preset –"), None)
+        for name in preset_names():
+            self.preset_box.addItem(name, name)
+        self.preset_box.setToolTip(
+            self.tr(
+                "Library DHM preset: wavelength, pixel pitch, DC radius and z. "
+                "The first "
+                "order is located automatically on every opened hologram."
+            )
+        )
+        preset_row = QFormLayout()
+        preset_row.addRow(self.tr("DHM preset"), self.preset_box)
+        set_layout.addLayout(preset_row)
         self.set_label = QLabel(self.tr("none loaded"), set_box)
         self.set_label.setWordWrap(True)
         self.load_button = QPushButton(self.tr("Load parameter set…"), set_box)
@@ -145,9 +166,98 @@ class ParametersPanel(QWidget):
         self.unwrap_box.currentTextChanged.connect(self._on_unwrap)
         self.mode_box.currentIndexChanged.connect(self._on_mode)
         self.delta_n_box.valueChanged.connect(self._on_mode)
+        self.preset_box.currentIndexChanged.connect(self._on_preset_index)
+        controller.frames_changed.connect(self._on_frames)
         controller.config_changed.connect(self.sync_from_config)
         controller.failed.connect(self.message.setText)
         controller.display_ready.connect(lambda _d: self.message.setText(""))
+
+    # -- DHM presets (L18) -----------------------------------------------------------
+    @property
+    def source_id(self) -> str:
+        """Identity of the parameters in use: parameter-set id or ``preset:<name>``."""
+        if self.parameter_set is not None:
+            return str(self.parameter_set.get("parameter_set_id", ""))
+        return f"preset:{self.preset_name}" if self.preset_name else ""
+
+    def select_preset(self, name: str | None) -> None:
+        """Choose a preset in the box (applies it when frames are open)."""
+        index = self.preset_box.findData(name) if name else 0
+        if index < 0:
+            raise ValueError(f"unknown DHM preset {name!r}")
+        if index == self.preset_box.currentIndex():
+            if name and self.preset_name != name:
+                self.apply_preset(name)
+            return
+        self.preset_box.setCurrentIndex(index)
+
+    def apply_preset(self, name: str) -> Any:
+        """Use the DHM preset ``name``: locate the first order on the open frames and
+        give the configuration to the controller.
+
+        Without open frames the preset is remembered and applied to the next hologram.
+        Returns the configuration, or None when no frames are open.
+        """
+        from ..presets import config_from_preset, load_preset
+
+        preset = load_preset(name)
+        changed = name != self.preset_name or self.parameter_set is not None
+        self.preset_name = name
+        self.parameter_set = None
+        self.dc_radius_box.setValue(float(preset["dcRadius"]))
+        z_um = float(preset["propagationDistance"]) * 1e6
+        n_medium = float(preset.get("propagationMediumIndex", 1.0))
+        self.set_label.setText(
+            self.tr(
+                "Preset {name}: DC radius {dc:g} px, z {z:.2f} µm, "
+                "propagation index {n:g}"
+            ).format(name=name, dc=preset["dcRadius"], z=z_um, n=n_medium)
+        )
+        self.preset_selected.emit(name)
+        if not self.controller.frames:
+            self.message.setText(
+                self.tr(
+                    "Preset {name} chosen: open a hologram, it is applied then."
+                ).format(name=name)
+            )
+            return None
+        image = self.controller.frames[0].image
+        if image.shape[0] != image.shape[1]:
+            raise ValueError(
+                f"the reconstruction needs a square hologram, this one is "
+                f"{image.shape[0]} x {image.shape[1]}"
+            )
+        calibration = self.controller.compute.calibrate_order(
+            [f.image for f in self.controller.frames[:8]], float(preset["dcRadius"])
+        )
+        order = tuple(int(v) for v in calibration.order)
+        config = config_from_preset(preset, int(image.shape[0]), order)
+        if changed:
+            self.controller.z_m = None  # a new preset starts at its own distance
+        self.controller.set_config(config)
+        self.message.setText(
+            self.tr("First order located at ({fx}, {fy}).").format(
+                fx=order[0], fy=order[1]
+            )
+        )
+        return config
+
+    def _on_preset_index(self, _index: int) -> None:
+        name = self.preset_box.currentData()
+        if not name:
+            return
+        try:
+            self.apply_preset(name)
+        except Exception as exc:  # noqa: BLE001 - shown in the panel
+            self.message.setText(str(exc))
+
+    def _on_frames(self, count: int) -> None:
+        """A new hologram: locate the order again when a preset is in use."""
+        if count and self.preset_name and self.parameter_set is None:
+            try:
+                self.apply_preset(self.preset_name)
+            except Exception as exc:  # noqa: BLE001 - shown in the panel
+                self.message.setText(str(exc))
 
     # -- parameter sets ----------------------------------------------------------------
     def load_parameter_set(
@@ -198,6 +308,11 @@ class ParametersPanel(QWidget):
             parameter_set, size=size, order=order, dc_radius=dc_radius
         )
         self.parameter_set = parameter_set
+        self.preset_name = None
+        self.preset_box.blockSignals(True)
+        self.preset_box.setCurrentIndex(0)
+        self.preset_box.blockSignals(False)
+        self.preset_selected.emit("")
         self.set_label.setText(
             f"{parameter_set['parameter_set_id']} — {parameter_set['name']}\n"
             f"config_hash {parameter_set['config_hash'][:12]}…"
