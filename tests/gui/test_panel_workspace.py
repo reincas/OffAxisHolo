@@ -297,3 +297,27 @@ def test_preset_workflow_hologram_background_reconstruction(
         assert window.state.preset == ""
     finally:
         ws.shutdown()
+
+
+def test_checklist_and_reconstruct_button(
+    qtbot, workspace, tmp_path, synthetic_source, synthetic_config
+):
+    """The source dock shows what is missing; Reconstruct computes at once (L19)."""
+    from PySide6.QtCore import Qt
+
+    source = workspace.source
+    assert [ok for _n, ok in workspace.controller.checklist()] == [False] * 4
+    assert not source.reconstruct_button.isEnabled()
+    assert "Open a hologram" in source.reconstruct_button.toolTip()
+    holo, bg = _write_inputs(tmp_path, synthetic_source)
+    source.open_file(holo)
+    assert "✓ Hologram" in source.checklist_label.text()
+    assert "✗ Background" in source.checklist_label.text()
+    source.open_background(bg)
+    workspace.controller.set_config(synthetic_config)
+    assert all(ok for _n, ok in source.update_checklist())
+    assert source.reconstruct_button.isEnabled()
+    workspace.controller._timer.setInterval(60000)  # only the button may trigger now
+    workspace.controller.schedule()
+    with qtbot.waitSignal(workspace.controller.display_ready, timeout=10000):
+        qtbot.mouseClick(source.reconstruct_button, Qt.LeftButton)

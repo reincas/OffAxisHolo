@@ -47,6 +47,9 @@ class ReconstructionController(QObject):
         The configuration after a change (the editor panels follow it).
     frames_changed(int)
         Number of frames of the new source.
+    state_changed()
+        Source, background or configuration changed (the readiness checklist follows
+        it, L19).
     """
 
     display_ready = Signal(object)
@@ -54,6 +57,7 @@ class ReconstructionController(QObject):
     busy = Signal(bool)
     config_changed = Signal(object)
     frames_changed = Signal(int)
+    state_changed = Signal()
 
     def __init__(
         self,
@@ -127,7 +131,9 @@ class ReconstructionController(QObject):
         """Change fields of ``config.demod`` (order, radius, mask, sideband_alpha,
         …)."""
         if self.config is None:
-            self.failed.emit(self.tr("Load a parameter set first."))
+            self.failed.emit(
+                self.tr("Choose a DHM preset or load a parameter set first.")
+            )
             return
         demod = dataclasses.replace(self.config.demod, **changes)
         try:
@@ -165,9 +171,11 @@ class ReconstructionController(QObject):
     def problem(self) -> str:
         """Why nothing can be computed now (empty string: ready)."""
         if not self.frames:
-            return self.tr("Open a hologram (File ▸ Open…).")
+            return self.tr("Open a hologram (Open hologram… or File ▸ Open…).")
         if self.config is None:
-            return self.tr("Load a parameter set (Source ▸ Parameter set…).")
+            return self.tr(
+                "Choose a DHM preset or load a parameter set (Parameters dock)."
+            )
         if self.config.demod.order is None:
             return self.tr(
                 "Calibrate the first order (Auto-calibrate or drag it on the spectrum)."
@@ -177,13 +185,32 @@ class ReconstructionController(QObject):
             and getattr(self.compute, "location", "local") != "remote"
         ):
             return self.tr(
-                "Load background frames (Source ▸ Background…); the reconstruction "
+                "Open background frames (Open background…); the reconstruction "
                 "divides by the background field."
             )
         return ""
 
+    def checklist(self) -> list[tuple[str, bool]]:
+        """What a reconstruction needs, in order, with ``True`` where it is present.
+
+        Hologram, background (not needed when the DHM service computes), preset or
+        parameter set, first order (L19).
+        """
+        remote = getattr(self.compute, "location", "local") == "remote"
+        has_config = self.config is not None
+        return [
+            (self.tr("Hologram"), bool(self.frames)),
+            (self.tr("Background"), bool(self.background) or remote),
+            (self.tr("Preset or parameter set"), has_config),
+            (
+                self.tr("First order"),
+                has_config and self.config.demod.order is not None,
+            ),
+        ]
+
     def schedule(self) -> None:
         """Recompute after the short delay (restarts the delay)."""
+        self.state_changed.emit()
         self._timer.start()
 
     def recompute_now(self) -> None:

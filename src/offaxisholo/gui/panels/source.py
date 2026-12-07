@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from nfqt.live import FramePump
-from PySide6.QtCore import QTimer, Signal
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QFormLayout,
     QGroupBox,
@@ -70,6 +70,21 @@ class SourcePanel(QWidget):
         self.fps = 0.0
         self.latency: float | None = None
 
+        steps = QGroupBox(self.tr("Reconstruction"), self)
+        steps_layout = QVBoxLayout(steps)
+        self.checklist_label = QLabel("", steps)
+        self.checklist_label.setTextFormat(Qt.RichText)
+        self.checklist_label.setWordWrap(True)
+        self.checklist_label.setToolTip(
+            self.tr(
+                "The views update by themselves once every step is done; "
+                "Reconstruct computes again at once."
+            )
+        )
+        self.reconstruct_button = QPushButton(self.tr("Reconstruct"), steps)
+        steps_layout.addWidget(self.checklist_label)
+        steps_layout.addWidget(self.reconstruct_button)
+
         files = QGroupBox(self.tr("Files"), self)
         files_layout = QVBoxLayout(files)
         self.open_button = QPushButton(self.tr("Open hologram…"), files)
@@ -120,6 +135,7 @@ class SourcePanel(QWidget):
         live_form.addRow(self.warning_label)
 
         layout = QVBoxLayout(self)
+        layout.addWidget(steps)
         layout.addWidget(files)
         layout.addWidget(live)
         layout.addStretch(1)
@@ -129,11 +145,31 @@ class SourcePanel(QWidget):
         self.simulate_button.clicked.connect(self.start_simulated)
         self.disconnect_button.clicked.connect(self.disconnect)
         controller.frames_changed.connect(self._on_frames)
+        controller.state_changed.connect(self.update_checklist)
+        controller.config_changed.connect(lambda _c: self.update_checklist())
+        self.reconstruct_button.clicked.connect(controller.recompute_now)
+        self.update_checklist()
         self._status_timer = QTimer(self)
         self._status_timer.setInterval(1000)
         self._status_timer.timeout.connect(self.poll_status)
 
-    # -- files -------------------------------------------------------------------------
+    # -- readiness (L19) -------------------------------------------------------------
+    def update_checklist(self) -> list[tuple[str, bool]]:
+        """Show which steps of a reconstruction are done (✓) and which are missing."""
+        items = self.controller.checklist()
+        self.checklist_label.setText(
+            " · ".join(
+                f'<span style="color:{"#1e8449" if ok else "#c0392b"}">'
+                f'{"✓" if ok else "✗"} {name}</span>'
+                for name, ok in items
+            )
+        )
+        ready = all(ok for _name, ok in items)
+        self.reconstruct_button.setEnabled(ready)
+        self.reconstruct_button.setToolTip("" if ready else self.controller.problem())
+        return items
+
+    # -- files -----------------------------------------------------------------------
     def open_file(self, path: str | Path) -> Any:
         """Open a hologram file (or video) as the current source."""
         self.disconnect()
