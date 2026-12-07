@@ -1,7 +1,8 @@
 """Image sources of the OffAxisHolo GUI (L9, O8; design ``docs/gui/DESIGN.md`` §5.3).
 
-The GUI reads images **only** through an :class:`ImageSource`: frames plus metadata, never control
-commands (observer rule O9). This module has no Qt, so sources are tested without a display.
+The GUI reads images **only** through an :class:`ImageSource`: frames plus metadata,
+never control commands (observer rule O9). This module has no Qt, so sources are tested
+without a display.
 
 Adapters
 --------
@@ -11,20 +12,21 @@ Adapters
     ``.tif`` / ``.tiff`` (also multi-page), ``.png``, ``.npy`` (2-D or stack), ``.zdc``
     (scidatacontainer); original bit depth.
 :class:`VideoSource`
-    Video files through OpenCV, grey values (template: the colleague's ``fourier_video``).
+    Video files through OpenCV, grey values (template: the colleague's
+    ``fourier_video``).
 :class:`ReplaySource`
-    One DHM capture of a nanofactorysystem ``experiment.h5`` (frames in the file or in the
-    DHMConnect raw archive, K12), optionally with a background capture.
+    One DHM capture of a nanofactorysystem ``experiment.h5`` (frames in the file or in
+    the DHMConnect raw archive, K12), optionally with a background capture.
 :class:`RawArchiveSource`
     One DHMConnect raw-archive file (``.h5``).
 :class:`LiveSource`
-    The DHMConnect live socket (extra ``[live]``): holograms published by the service; observer
-    only (it never calls ``live_start`` / ``live_stop``).
+    The DHMConnect live socket (extra ``[live]``): holograms published by the service;
+    observer only (it never calls ``live_start`` / ``live_stop``).
 
-Pattern for other devices of the same architecture: write a class with the attributes and methods
-of :class:`ImageSource` (``kind``, ``compute``, ``frames``, ``background``, ``describe``, ``close``;
-live sources add ``latest``) that turns the device's data into :class:`Frame` objects. Nothing else
-in the GUI changes.
+Pattern for other devices of the same architecture: write a class with the attributes
+and methods of :class:`ImageSource` (``kind``, ``compute``, ``frames``, ``background``,
+``describe``, ``close``; live sources add ``latest``) that turns the device's data into
+:class:`Frame` objects. Nothing else in the GUI changes.
 """
 
 from __future__ import annotations
@@ -39,8 +41,18 @@ from typing import Any, Protocol, runtime_checkable
 
 import numpy as np
 
-__all__ = ["Frame", "ImageSource", "ArraySource", "FileSource", "VideoSource", "ReplaySource",
-           "RawArchiveSource", "LiveSource", "open_source", "FILE_SUFFIXES"]
+__all__ = [
+    "Frame",
+    "ImageSource",
+    "ArraySource",
+    "FileSource",
+    "VideoSource",
+    "ReplaySource",
+    "RawArchiveSource",
+    "LiveSource",
+    "open_source",
+    "FILE_SUFFIXES",
+]
 
 FILE_SUFFIXES = (".tif", ".tiff", ".png", ".npy", ".zdc")
 VIDEO_SUFFIXES = (".mp4", ".avi", ".mov", ".mkv")
@@ -58,8 +70,8 @@ class Frame:
         Increasing within the source.
     time_utc : str or None
     meta : mapping
-        ``source``, ``capture_id``, ``pixel_pitch_m``, ``exposure_us``, ``camera_time_s``,
-        stage position, … (whatever the source knows).
+        ``source``, ``capture_id``, ``pixel_pitch_m``, ``exposure_us``,
+        ``camera_time_s``, stage position, … (whatever the source knows).
     monotonic_s : float
         Arrival time (``time.monotonic()``); used by the live view's stale rule.
     """
@@ -92,10 +104,13 @@ def _frame(image: np.ndarray, index: int, **meta: Any) -> Frame:
 class ImageSource(Protocol):
     """What the GUI needs from a source."""
 
-    kind: str  #: "array" | "file" | "video" | "replay" | "raw_archive" | "live" | "remote"
+    #: "array" | "file" | "video" | "replay" | "raw_archive" | "live" | "remote"
+    kind: str
     compute: str  #: "local" | "remote" | "none" (L14)
 
-    def frames(self, *, start: int = 0, count: int | None = None) -> Iterator[Frame]: ...
+    def frames(
+        self, *, start: int = 0, count: int | None = None
+    ) -> Iterator[Frame]: ...
 
     def background(self) -> Sequence[Frame] | None: ...
 
@@ -110,7 +125,9 @@ class _StackSource:
     kind = "array"
     compute = "local"
 
-    def __init__(self, stack: np.ndarray, background: np.ndarray | None, meta: Mapping[str, Any]):
+    def __init__(
+        self, stack: np.ndarray, background: np.ndarray | None, meta: Mapping[str, Any]
+    ):
         stack = np.asarray(stack)
         if stack.ndim == 2:
             stack = stack[None]
@@ -147,14 +164,22 @@ class _StackSource:
         """Background frames, if the source has them."""
         if self._background is None:
             return None
-        return [_frame(img, i, **self._meta, role="background")
-                for i, img in enumerate(self._background)]
+        return [
+            _frame(img, i, **self._meta, role="background")
+            for i, img in enumerate(self._background)
+        ]
 
     def describe(self) -> dict:
         """Kind, size and source metadata for the title and the source dock."""
-        return {"kind": self.kind, "frames": len(self), "shape": list(self.shape),
-                "background_frames": 0 if self._background is None else len(self._background),
-                **self._meta}
+        return {
+            "kind": self.kind,
+            "frames": len(self),
+            "shape": list(self.shape),
+            "background_frames": (
+                0 if self._background is None else len(self._background)
+            ),
+            **self._meta,
+        }
 
     def close(self) -> None:
         """Nothing to release."""
@@ -173,8 +198,12 @@ class ArraySource(_StackSource):
 
     kind = "array"
 
-    def __init__(self, frames: np.ndarray, background: np.ndarray | None = None, **meta: Any):
-        super().__init__(frames, background, {"source": meta.pop("source", "array"), **meta})
+    def __init__(
+        self, frames: np.ndarray, background: np.ndarray | None = None, **meta: Any
+    ):
+        super().__init__(
+            frames, background, {"source": meta.pop("source", "array"), **meta}
+        )
 
 
 def _read_image_file(path: Path) -> np.ndarray:
@@ -211,23 +240,36 @@ class FileSource(_StackSource):
 
     kind = "file"
 
-    def __init__(self, path: str | Path, background_path: str | Path | None = None, **meta: Any):
+    def __init__(
+        self, path: str | Path, background_path: str | Path | None = None, **meta: Any
+    ):
         self.path = Path(path)
         if self.path.suffix.lower() not in FILE_SUFFIXES:
-            raise ValueError(f"unsupported file type {self.path.suffix!r}; use one of "
-                             f"{', '.join(FILE_SUFFIXES)}")
-        self.background_path = None if background_path is None else Path(background_path)
+            raise ValueError(
+                f"unsupported file type {self.path.suffix!r}; use one of "
+                f"{', '.join(FILE_SUFFIXES)}"
+            )
+        self.background_path = (
+            None if background_path is None else Path(background_path)
+        )
         stack = _read_image_file(self.path)
-        background = None if self.background_path is None else _read_image_file(self.background_path)
+        background = (
+            None
+            if self.background_path is None
+            else _read_image_file(self.background_path)
+        )
         super().__init__(stack, background, {"source": str(self.path), **meta})
 
 
 class RawArchiveSource(_StackSource):
-    """Frames of one DHMConnect raw-archive file (``read_raw_archive``, needs ``h5py``)."""
+    """Frames of one DHMConnect raw-archive file (``read_raw_archive``, needs
+    ``h5py``)."""
 
     kind = "raw_archive"
 
-    def __init__(self, path: str | Path, *, verify_sha256: str | None = None, **meta: Any):
+    def __init__(
+        self, path: str | Path, *, verify_sha256: str | None = None, **meta: Any
+    ):
         from ..io.experiment import read_raw_archive
 
         self.path = Path(path)
@@ -241,7 +283,8 @@ class RawArchiveSource(_StackSource):
 
 
 class ReplaySource(_StackSource):
-    """One DHM capture of an ``experiment.h5`` (frames in the file or in the raw archive).
+    """One DHM capture of an ``experiment.h5`` (frames in the file or in the raw
+    archive).
 
     Parameters
     ----------
@@ -251,14 +294,21 @@ class ReplaySource(_StackSource):
     background_capture_id : str, optional
         A capture whose frames are the background.
     raw_root : path-like, optional
-        Local copy of the DHMConnect raw archive for captures whose frames stayed on the DHM-PC.
+        Local copy of the DHMConnect raw archive for captures whose frames stayed on the
+        DHM-PC.
     """
 
     kind = "replay"
 
-    def __init__(self, path: str | Path, capture_id: str, *,
-                 background_capture_id: str | None = None, raw_root: str | Path | None = None,
-                 **meta: Any):
+    def __init__(
+        self,
+        path: str | Path,
+        capture_id: str,
+        *,
+        background_capture_id: str | None = None,
+        raw_root: str | Path | None = None,
+        **meta: Any,
+    ):
         from ..io.experiment import capture_frames, read_capture
 
         self.path = Path(path)
@@ -267,13 +317,25 @@ class ReplaySource(_StackSource):
         capture = read_capture(self.path, capture_id, holograms=False)
         background = None
         if background_capture_id is not None:
-            background, _ = capture_frames(self.path, background_capture_id, raw_root=raw_root)
+            background, _ = capture_frames(
+                self.path, background_capture_id, raw_root=raw_root
+            )
         self._info = list(info)
-        super().__init__(np.asarray(frames), background, {
-            "source": str(self.path), "capture_id": capture_id, "structure": capture.structure,
-            "phase": capture.phase, "layer_id": capture.layer_id, "actual_um": capture.actual_um,
-            "config_hash": capture.job.get("config_hash"),
-            "parameter_set_id": capture.job.get("parameter_set_id"), **meta})
+        super().__init__(
+            np.asarray(frames),
+            background,
+            {
+                "source": str(self.path),
+                "capture_id": capture_id,
+                "structure": capture.structure,
+                "phase": capture.phase,
+                "layer_id": capture.layer_id,
+                "actual_um": capture.actual_um,
+                "config_hash": capture.job.get("config_hash"),
+                "parameter_set_id": capture.job.get("parameter_set_id"),
+                **meta,
+            },
+        )
 
     def _frame_meta(self, i: int) -> dict:
         info = self._info[i] if i < len(self._info) else {}
@@ -333,7 +395,12 @@ class VideoSource:
 
     def describe(self) -> dict:
         """Kind, frame count and rate."""
-        return {"kind": self.kind, "frames": self._count, "fps": self._fps, **self._meta}
+        return {
+            "kind": self.kind,
+            "frames": self._count,
+            "fps": self._fps,
+            **self._meta,
+        }
 
     def close(self) -> None:
         """Nothing to release (the capture is opened per read)."""
@@ -345,21 +412,24 @@ class LiveSource:
     Parameters
     ----------
     client : dhmconnect.client.DhmServiceClient
-        A connected client (observer role is enough). The source only subscribes; it never sends
-        ``live_start`` / ``live_stop`` (those belong to the DHM operation panel, nanofactorysystem
-        T198, or to the service operator).
+        A connected client (observer role is enough). The source only subscribes; it
+        never sends ``live_start`` / ``live_stop`` (those belong to the DHM operation
+        panel, nanofactorysystem T198, or to the service operator).
     buffer : str
-        Buffer of the ``live_frame`` event that becomes the frame image (``"hologram"``); the
-        other buffers (``"phase_rad"``, ``"intensity_rel"`` computed by the service) are kept in
-        ``frame.meta["products"]``.
+        Buffer of the ``live_frame`` event that becomes the frame image
+        (``"hologram"``); the other buffers (``"phase_rad"``, ``"intensity_rel"``
+        computed by the service) are kept in ``frame.meta["products"]``.
     subscription : object, optional
-        For tests: anything with ``get(timeout)`` returning messages (``payload``, ``buffers``).
+        For tests: anything with ``get(timeout)`` returning messages (``payload``,
+        ``buffers``).
     """
 
     kind = "live"
     compute = "remote"
 
-    def __init__(self, client: Any = None, *, buffer: str = "hologram", subscription: Any = None):
+    def __init__(
+        self, client: Any = None, *, buffer: str = "hologram", subscription: Any = None
+    ):
         if subscription is None:
             if client is None:
                 raise ValueError("LiveSource needs a client or a subscription")
@@ -383,9 +453,14 @@ class LiveSource:
             index = int(data.get("live_frame_id", self.received))
             self.received += 1
             products = {k: np.array(v, copy=True) for k, v in buffers.items()}
-            self._latest = _frame(image, index, source="live", time_utc=data.get("host_time_utc"),
-                                  products=products,
-                                  **{k: v for k, v in data.items() if k != "host_time_utc"})
+            self._latest = _frame(
+                image,
+                index,
+                source="live",
+                time_utc=data.get("host_time_utc"),
+                products=products,
+                **{k: v for k, v in data.items() if k != "host_time_utc"},
+            )
 
     def frames(self, *, start: int = 0, count: int | None = None) -> Iterator[Frame]:
         """New frames as they arrive (blocking iteration; ``count`` limits it)."""
@@ -406,8 +481,12 @@ class LiveSource:
 
     def describe(self) -> dict:
         """Kind, buffer and counters."""
-        return {"kind": self.kind, "buffer": self.buffer, "received": self.received,
-                "dropped": getattr(self._sub, "dropped", 0)}
+        return {
+            "kind": self.kind,
+            "buffer": self.buffer,
+            "received": self.received,
+            "dropped": getattr(self._sub, "dropped", 0),
+        }
 
     def close(self) -> None:
         """Close the subscription."""
@@ -417,7 +496,8 @@ class LiveSource:
 
 
 def open_source(path: str | Path, **kwargs: Any) -> ImageSource:
-    """Open a file or video by its suffix (``experiment.h5`` needs :class:`ReplaySource`)."""
+    """Open a file or video by its suffix (``experiment.h5`` needs
+    :class:`ReplaySource`)."""
     path = Path(path)
     suffix = path.suffix.lower()
     if suffix in FILE_SUFFIXES:
@@ -425,8 +505,10 @@ def open_source(path: str | Path, **kwargs: Any) -> ImageSource:
     if suffix in VIDEO_SUFFIXES:
         return VideoSource(path, **kwargs)
     if suffix == ".h5":
-        raise ValueError("an .h5 file needs a capture id: use ReplaySource(path, capture_id) or "
-                         "RawArchiveSource(path)")
+        raise ValueError(
+            "an .h5 file needs a capture id: use ReplaySource(path, capture_id) or "
+            "RawArchiveSource(path)"
+        )
     raise ValueError(f"unsupported file type {suffix!r}")
 
 

@@ -1,10 +1,12 @@
-"""Live connection to the DHM service (L5; extra ``[live]``: ``dhmconnect`` client + pyzmq).
+"""Live connection to the DHM service (L5; extra ``[live]``: ``dhmconnect`` client +
+pyzmq).
 
-The GUI connects as **observer** (O9): it reads the status and subscribes to the live socket, but
-never configures the service or starts / stops the live mode. When no service is reachable the
-GUI can start the *simulated* service of ``dhmconnect.testing`` instead (decision G1: version 0 is
-developed against it); that private test service is configured and put into live mode by the GUI
-itself, and the GUI shows a warning that the data are simulated. No Qt here.
+The GUI connects as **observer** (O9): it reads the status and subscribes to the live
+socket, but never configures the service or starts / stops the live mode. When no
+service is reachable the GUI can start the *simulated* service of ``dhmconnect.testing``
+instead (decision G1: version 0 is developed against it); that private test service is
+configured and put into live mode by the GUI itself, and the GUI shows a warning that
+the data are simulated. No Qt here.
 """
 
 from __future__ import annotations
@@ -59,8 +61,14 @@ class LiveConnection:
                     self.service.stop()
 
 
-def connect(host: str, port: int = 27183, *, buffer: str = "hologram",
-            timeout_s: float = 3.0, client_id: str | None = None) -> LiveConnection:
+def connect(
+    host: str,
+    port: int = 27183,
+    *,
+    buffer: str = "hologram",
+    timeout_s: float = 3.0,
+    client_id: str | None = None,
+) -> LiveConnection:
     """Connect to a running service as observer and subscribe to its live socket.
 
     Raises
@@ -72,17 +80,27 @@ def connect(host: str, port: int = 27183, *, buffer: str = "hologram",
     """
     from dhmconnect.client import ClientConfig, DhmServiceClient
 
-    config = ClientConfig(host=host, client_id=client_id or f"offaxisholo-gui-{uuid.uuid4().hex[:8]}",
-                          command_port=int(port), role="observer",
-                          client_name="offaxisholo-gui", timeout_s=timeout_s)
+    config = ClientConfig(
+        host=host,
+        client_id=client_id or f"offaxisholo-gui-{uuid.uuid4().hex[:8]}",
+        command_port=int(port),
+        role="observer",
+        client_name="offaxisholo-gui",
+        timeout_s=timeout_s,
+    )
     client = DhmServiceClient(config)
     client.connect()
     return LiveConnection(client, LiveSource(client, buffer=buffer))
 
 
-def start_simulated(*, shape: tuple[int, int] = (256, 256), max_rate_hz: float = 10.0,
-                    buffer: str = "hologram") -> LiveConnection:
-    """Start the simulated service of ``dhmconnect.testing`` in this process and go live.
+def start_simulated(
+    *,
+    shape: tuple[int, int] = (256, 256),
+    max_rate_hz: float = 10.0,
+    buffer: str = "hologram",
+) -> LiveConnection:
+    """Start the simulated service of ``dhmconnect.testing`` in this process and go
+    live.
 
     Only for development and demonstrations: the data are simulated.
     """
@@ -93,8 +111,13 @@ def start_simulated(*, shape: tuple[int, int] = (256, 256), max_rate_hz: float =
     controller.connect()
     controller.configure("simulation", service.parameter_set())
     controller.acquire_background(4).wait(30.0)
-    connection = LiveConnection(controller, LiveSource(controller, buffer=buffer), simulated=True,
-                                service=service)
-    controller.live_start(max_rate_hz=max_rate_hz, binning=1,
-                          outputs=["hologram", "phase", "intensity"])
+    connection = LiveConnection(
+        controller,
+        LiveSource(controller, buffer=buffer),
+        simulated=True,
+        service=service,
+    )
+    controller.live_start(
+        max_rate_hz=max_rate_hz, binning=1, outputs=["hologram", "phase", "intensity"]
+    )
     return connection

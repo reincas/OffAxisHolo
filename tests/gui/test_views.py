@@ -1,4 +1,5 @@
-"""Central views, controller and sideband editor driven by a synthetic source (L2, L9, L11)."""
+"""Central views, controller and sideband editor driven by a synthetic source (L2, L9,
+L11)."""
 
 import json
 from pathlib import Path
@@ -47,8 +48,13 @@ def test_missing_inputs_are_explained(qtbot, setup):
 def test_views_show_all_stages_linked_with_stats_and_profile(qtbot, setup):
     controller, views, editor, source, config = setup
     display = _show(qtbot, controller, source, config)
-    assert views.hologram.data.shape == (128, 128) and views.phase.data.shape == (128, 128)
-    assert views.phase.value_unit == "rad" and views.spectrum.value_unit == "log10 |FFT|"
+    assert views.hologram.data.shape == (128, 128) and views.phase.data.shape == (
+        128,
+        128,
+    )
+    assert (
+        views.phase.value_unit == "rad" and views.spectrum.value_unit == "log10 |FFT|"
+    )
     assert len(views.spectrum.overlay_items) == 3  # mask, order marker, circle
     views.phase.plot.setXRange(0, 3, padding=0)
     # linked: the left edge follows (aspect lock may widen the linked view)
@@ -70,7 +76,9 @@ def test_frame_change_and_newest_request_wins(qtbot, setup):
         controller.set_frame_index(3)
         controller.set_frame_index(1)
         controller.set_phase_mode("wrapped")
-    assert controller.frame_index == 1 and views.display.phase.title == "Phase (wrapped)"
+    assert (
+        controller.frame_index == 1 and views.display.phase.title == "Phase (wrapped)"
+    )
 
 
 def test_editor_drag_changes_order_and_shows_diagnosis(qtbot, setup):
@@ -102,7 +110,9 @@ def test_save_new_parameter_set_version(qtbot, setup, tmp_path):
 
     controller, views, editor, source, config = setup
     _show(qtbot, controller, source, config)
-    example = json.loads((CONTRACTS / "ParameterSet.example.json").read_text(encoding="utf-8"))
+    example = json.loads(
+        (CONTRACTS / "ParameterSet.example.json").read_text(encoding="utf-8")
+    )
     editor.set_parameter_set(save_parameter_set(example, tmp_path / "original.json"))
     assert editor.save_button.isEnabled()
     path = editor.save_new_version(tmp_path)

@@ -1,4 +1,5 @@
-"""Workspace in the main window (L3, L5): files, parameters, z slider, export, live (offscreen)."""
+"""Workspace in the main window (L3, L5): files, parameters, z slider, export, live
+(offscreen)."""
 
 import json
 from pathlib import Path
@@ -36,12 +37,19 @@ def _ready(qtbot, ws, tmp_path, source, config):
     return holo
 
 
-def test_docks_menus_and_file_workflow(qtbot, workspace, window, tmp_path, synthetic_source,
-                                       synthetic_config):
-    assert {"source", "experiment", "parameters", "sideband", "analysis", "log"} <= set(window.docks)
+def test_docks_menus_and_file_workflow(
+    qtbot, workspace, window, tmp_path, synthetic_source, synthetic_config
+):
+    assert {"source", "experiment", "parameters", "sideband", "analysis", "log"} <= set(
+        window.docks
+    )
     file_actions = [a.text() for a in window.file_menu.actions()]
-    assert file_actions[:4] == ["&Open hologram…", "Open &background…", "Open e&xperiment file…",
-                                "&Export reconstruction…"]
+    assert file_actions[:4] == [
+        "&Open hologram…",
+        "Open &background…",
+        "Open e&xperiment file…",
+        "&Export reconstruction…",
+    ]
     holo = _ready(qtbot, workspace, tmp_path, synthetic_source, synthetic_config)
     assert workspace.views.phase.data.shape == (128, 128)
     assert window.state.recent_files[0] == str(holo)
@@ -49,8 +57,9 @@ def test_docks_menus_and_file_workflow(qtbot, workspace, window, tmp_path, synth
     assert "4 frame(s)" in workspace.source.background_label.text()
 
 
-def test_parameter_forms_follow_and_edit_the_configuration(qtbot, workspace, tmp_path,
-                                                           synthetic_source, synthetic_config):
+def test_parameter_forms_follow_and_edit_the_configuration(
+    qtbot, workspace, tmp_path, synthetic_source, synthetic_config
+):
     _ready(qtbot, workspace, tmp_path, synthetic_source, synthetic_config)
     params = workspace.parameters
     assert params.demod_form.editors["mask"].widget.currentData() == "circle"
@@ -65,8 +74,9 @@ def test_parameter_forms_follow_and_edit_the_configuration(qtbot, workspace, tmp
     assert workspace.controller.config.compensation.eps_rel == pytest.approx(1e-2)
 
 
-def test_z_slider_repropagates_the_cached_field(qtbot, workspace, tmp_path, synthetic_source,
-                                                synthetic_config):
+def test_z_slider_repropagates_the_cached_field(
+    qtbot, workspace, tmp_path, synthetic_source, synthetic_config
+):
     _ready(qtbot, workspace, tmp_path, synthetic_source, synthetic_config)
     before = workspace.controller.repropagations
     phase0 = workspace.views.phase.data.copy()
@@ -78,12 +88,15 @@ def test_z_slider_repropagates_the_cached_field(qtbot, workspace, tmp_path, synt
     assert workspace.parameters.z_slider.value() == 550  # -50..50 µm on 0..1000
 
 
-def test_height_needs_delta_n_and_unwrap_choice(qtbot, workspace, tmp_path, synthetic_source,
-                                                synthetic_config):
+def test_height_needs_delta_n_and_unwrap_choice(
+    qtbot, workspace, tmp_path, synthetic_source, synthetic_config
+):
     _ready(qtbot, workspace, tmp_path, synthetic_source, synthetic_config)
     params = workspace.parameters
     params.mode_box.setCurrentIndex(2)  # height without Δn
-    assert "Δn" in params.message.text() and workspace.controller.phase_mode == "unwrapped"
+    assert (
+        "Δn" in params.message.text() and workspace.controller.phase_mode == "unwrapped"
+    )
     with qtbot.waitSignal(workspace.controller.display_ready, timeout=10000):
         params.delta_n_box.setValue(0.05)
     assert workspace.views.display.phase.unit == "µm"
@@ -91,10 +104,14 @@ def test_height_needs_delta_n_and_unwrap_choice(qtbot, workspace, tmp_path, synt
     assert workspace.controller.unwrap_method == "least_squares"
 
 
-def test_load_parameter_set_builds_the_configuration(qtbot, workspace, tmp_path, synthetic_source):
+def test_load_parameter_set_builds_the_configuration(
+    qtbot, workspace, tmp_path, synthetic_source
+):
     from offaxisholo.config.parameter_set import save_parameter_set
 
-    example = json.loads((CONTRACTS / "ParameterSet.example.json").read_text(encoding="utf-8"))
+    example = json.loads(
+        (CONTRACTS / "ParameterSet.example.json").read_text(encoding="utf-8")
+    )
     path = tmp_path / "set.json"
     save_parameter_set(example, path)
     with pytest.raises(ValueError, match="open a hologram first"):
@@ -104,18 +121,23 @@ def test_load_parameter_set_builds_the_configuration(qtbot, workspace, tmp_path,
     example["objective"]["pixel_um"] = [0.1, 0.1]
     example["camera"]["roi_shape_px"] = [128, 128]
     example["reconstruction"]["crop_px"] = 128
-    example["reconstruction"]["mask"]["size_px"] = 30  # mask radius of the realtime config
+    example["reconstruction"]["mask"][
+        "size_px"
+    ] = 30  # mask radius of the realtime config
     save_parameter_set(example, path)
     config = workspace.parameters.load_parameter_set(path, dc_radius=10)
     assert config.demod.size == 128 and workspace.controller.config is config
     assert config.demod.order == (-32, -32)  # calibrated on the open frames
     assert "calibrated" in workspace.parameters.message.text()
     assert example["parameter_set_id"] in workspace.parameters.set_label.text()
-    assert workspace.demod.parameter_set["parameter_set_id"] == example["parameter_set_id"]
+    assert (
+        workspace.demod.parameter_set["parameter_set_id"] == example["parameter_set_id"]
+    )
 
 
-def test_export_writes_bundle_with_hash_method_and_limitations(qtbot, workspace, window, tmp_path,
-                                                               synthetic_source, synthetic_config):
+def test_export_writes_bundle_with_hash_method_and_limitations(
+    qtbot, workspace, window, tmp_path, synthetic_source, synthetic_config
+):
     _ready(qtbot, workspace, tmp_path, synthetic_source, synthetic_config)
     window.set_operator("HR")
     bundle = workspace.export(tmp_path / "out")
@@ -147,4 +169,7 @@ def test_live_with_the_simulated_service(qtbot, workspace):
     status = workspace.source.poll_status()
     assert status["state"] == "LIVE" and "fps" in workspace.source.live_label.text()
     workspace.source.disconnect()
-    assert workspace.source.connection is None and workspace.source.warning_label.text() == ""
+    assert (
+        workspace.source.connection is None
+        and workspace.source.warning_label.text() == ""
+    )

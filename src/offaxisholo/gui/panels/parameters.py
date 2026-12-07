@@ -1,23 +1,33 @@
-"""Parameter panel (L3): parameter set, demodulation, compensation, z, unwrapping, phase view.
+"""Parameter panel (L3): parameter set, demodulation, compensation, z, unwrapping, phase
+view.
 
-Forms come from the field metadata of the configuration classes (K26, ``nfqt.forms.ParamForm``).
-The z slider re-propagates the cached compensated field (controller, ``ReconstructionSession``).
-Parameter sets are loaded with ``load_parameter_set`` and mapped with ``to_realtime_config``;
-saving happens only as a new version (sideband editor, G3).
+Forms come from the field metadata of the configuration classes (K26,
+``nfqt.forms.ParamForm``). The z slider re-propagates the cached compensated field
+(controller, ``ReconstructionSession``). Parameter sets are loaded with
+``load_parameter_set`` and mapped with ``to_realtime_config``; saving happens only as a
+new version (sideband editor, G3).
 """
 
 from __future__ import annotations
 
 import dataclasses
-import math
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import (QComboBox, QDoubleSpinBox, QFormLayout, QGroupBox, QHBoxLayout,
-                               QLabel, QPushButton, QSlider, QVBoxLayout, QWidget)
-
 from nfqt.forms import ParamForm
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import (
+    QComboBox,
+    QDoubleSpinBox,
+    QFormLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QSlider,
+    QVBoxLayout,
+    QWidget,
+)
 
 __all__ = ["ParametersPanel", "Z_RANGE_UM"]
 
@@ -54,24 +64,35 @@ class ParametersPanel(QWidget):
         self.dc_radius_box.setRange(1.0, 4096.0)
         self.dc_radius_box.setValue(10.0)
         self.dc_radius_box.setSuffix(" px")
-        self.dc_radius_box.setToolTip(self.tr("Radius around the DC term excluded when the first "
-                                              "order is searched (calibrate_order); a search "
-                                              "setting, not a physical parameter."))
+        self.dc_radius_box.setToolTip(
+            self.tr(
+                "Radius around the DC term excluded when the first "
+                "order is searched (calibrate_order); a search "
+                "setting, not a physical parameter."
+            )
+        )
         dc_row = QFormLayout()
         dc_row.addRow(self.tr("DC radius for the order search"), self.dc_radius_box)
         set_layout.addWidget(self.set_label)
         set_layout.addWidget(self.load_button)
         set_layout.addLayout(dc_row)
 
-        self.demod_form = ParamForm(DemodConfig, DemodConfig(size=2), exclude=("size", "order"),
-                                    parent=self)
-        self.comp_form = ParamForm(CompensationConfig, exclude=("eps_rel",), parent=self)
+        self.demod_form = ParamForm(
+            DemodConfig, DemodConfig(size=2), exclude=("size", "order"), parent=self
+        )
+        self.comp_form = ParamForm(
+            CompensationConfig, exclude=("eps_rel",), parent=self
+        )
         self.eps_box = QDoubleSpinBox(self)
         self.eps_box.setDecimals(8)
         self.eps_box.setRange(0.0, 1.0)
         self.eps_box.setSingleStep(1e-4)
-        self.eps_box.setToolTip(self.tr("Regularisation eps_rel of the background compensation "
-                                        "(0 = machine epsilon)."))
+        self.eps_box.setToolTip(
+            self.tr(
+                "Regularisation eps_rel of the background compensation "
+                "(0 = machine epsilon)."
+            )
+        )
 
         z_box = QGroupBox(self.tr("Propagation"), self)
         z_layout = QHBoxLayout(z_box)
@@ -128,44 +149,64 @@ class ParametersPanel(QWidget):
         controller.failed.connect(self.message.setText)
         controller.display_ready.connect(lambda _d: self.message.setText(""))
 
-    # -- parameter sets --------------------------------------------------------------------
-    def load_parameter_set(self, path: str | Path, *, size: int | None = None,
-                           dc_radius: float | None = None) -> Any:
+    # -- parameter sets ----------------------------------------------------------------
+    def load_parameter_set(
+        self,
+        path: str | Path,
+        *,
+        size: int | None = None,
+        dc_radius: float | None = None,
+    ) -> Any:
         """Load a parameter set and give its configuration to the controller.
 
         A set without an order calibration is calibrated on the open frames
-        (``calibrate_order`` with the DC radius of the panel); without frames it is refused with
-        the next step named. The file itself is never changed (save a new version in the
-        sideband editor, G3).
+        (``calibrate_order`` with the DC radius of the panel); without frames it is
+        refused with the next step named. The file itself is never changed (save a new
+        version in the sideband editor, G3).
         """
-        from ...config.parameter_set import (load_parameter_set, order_from_parameter_set,
-                                             to_realtime_config)
+        from ...config.parameter_set import (
+            load_parameter_set,
+            order_from_parameter_set,
+            to_realtime_config,
+        )
 
         parameter_set = load_parameter_set(path)
         if size is None and self.controller.frames:
             size = int(self.controller.frames[0].image.shape[0])
-        dc_radius = float(self.dc_radius_box.value() if dc_radius is None else dc_radius)
+        dc_radius = float(
+            self.dc_radius_box.value() if dc_radius is None else dc_radius
+        )
         order = order_from_parameter_set(parameter_set)
         if order is None:
             if not self.controller.frames:
-                raise ValueError(f"parameter set {parameter_set['parameter_set_id']!r} has no order "
-                                 "calibration: open a hologram first, the GUI then calibrates "
-                                 "the first order on it")
+                raise ValueError(
+                    f"parameter set {parameter_set['parameter_set_id']!r} has no order "
+                    "calibration: open a hologram first, the GUI then calibrates "
+                    "the first order on it"
+                )
             calibration = self.controller.compute.calibrate_order(
-                [f.image for f in self.controller.frames[:8]], dc_radius)
+                [f.image for f in self.controller.frames[:8]], dc_radius
+            )
             order = tuple(calibration.order)
-            self.message.setText(self.tr("No order calibration in the set: calibrated "
-                                         "({fx}, {fy}) on the open frames.").format(
-                fx=order[0], fy=order[1]))
-        config = to_realtime_config(parameter_set, size=size, order=order, dc_radius=dc_radius)
+            self.message.setText(
+                self.tr(
+                    "No order calibration in the set: calibrated "
+                    "({fx}, {fy}) on the open frames."
+                ).format(fx=order[0], fy=order[1])
+            )
+        config = to_realtime_config(
+            parameter_set, size=size, order=order, dc_radius=dc_radius
+        )
         self.parameter_set = parameter_set
-        self.set_label.setText(f"{parameter_set['parameter_set_id']} — {parameter_set['name']}\n"
-                               f"config_hash {parameter_set['config_hash'][:12]}…")
+        self.set_label.setText(
+            f"{parameter_set['parameter_set_id']} — {parameter_set['name']}\n"
+            f"config_hash {parameter_set['config_hash'][:12]}…"
+        )
         self.controller.set_config(config)
         self.parameter_set_loaded.emit(parameter_set, str(path))
         return config
 
-    # -- configuration -> controls -----------------------------------------------------------
+    # -- configuration -> controls -----------------------------------------------------
     def sync_from_config(self, config: Any) -> None:
         """Show the controller's configuration without feeding it back."""
         self._syncing = True
@@ -175,7 +216,11 @@ class ParametersPanel(QWidget):
             eps = config.compensation.eps_rel
             self.eps_box.setValue(0.0 if isinstance(eps, str) else float(eps))
             z = config.propagation.z_m
-            z_um = (z[0] if z else 0.0) * 1e6 if self.controller.z_m is None else self.controller.z_m * 1e6
+            z_um = (
+                (z[0] if z else 0.0) * 1e6
+                if self.controller.z_m is None
+                else self.controller.z_m * 1e6
+            )
             self.z_spin.setValue(z_um)
             self._set_slider(z_um)
         finally:
@@ -187,32 +232,41 @@ class ParametersPanel(QWidget):
         self.z_slider.setValue(int(round((z_um - lo) / (hi - lo) * _Z_STEPS)))
         self.z_slider.blockSignals(False)
 
-    # -- controls -> controller ------------------------------------------------------------
+    # -- controls -> controller --------------------------------------------------------
     def _replace(self, part: str, value: Any) -> None:
         if self._syncing or self.controller.config is None:
             return
         try:
-            self.controller.set_config(dataclasses.replace(self.controller.config, **{part: value}))
+            self.controller.set_config(
+                dataclasses.replace(self.controller.config, **{part: value})
+            )
         except ValueError as exc:
             self.message.setText(str(exc))
 
     def _on_demod(self, demod: Any) -> None:
         if self.controller.config is not None:
-            demod = dataclasses.replace(demod, size=self.controller.config.demod.size,
-                                        order=self.controller.config.demod.order)
+            demod = dataclasses.replace(
+                demod,
+                size=self.controller.config.demod.size,
+                order=self.controller.config.demod.order,
+            )
         self._replace("demod", demod)
 
     def _on_comp(self, comp: Any) -> None:
         if self.controller.config is not None:
-            comp = dataclasses.replace(comp, eps_rel=self.controller.config.compensation.eps_rel)
+            comp = dataclasses.replace(
+                comp, eps_rel=self.controller.config.compensation.eps_rel
+            )
         self._replace("compensation", comp)
 
     def _on_eps(self, value: float) -> None:
         if self.controller.config is None or self._syncing:
             return
         eps = "machine" if value == 0.0 else float(value)
-        self._replace("compensation", dataclasses.replace(self.controller.config.compensation,
-                                                          eps_rel=eps))
+        self._replace(
+            "compensation",
+            dataclasses.replace(self.controller.config.compensation, eps_rel=eps),
+        )
 
     def _on_slider(self, step: int) -> None:
         lo, hi = Z_RANGE_UM
@@ -231,7 +285,11 @@ class ParametersPanel(QWidget):
         mode = self.mode_box.currentData()
         delta_n = self.delta_n_box.value() or None
         if mode == "height" and delta_n is None:
-            self.message.setText(self.tr("Set Δn first: the height needs an explicit "
-                                         "refractive-index difference (no default)."))
+            self.message.setText(
+                self.tr(
+                    "Set Δn first: the height needs an explicit "
+                    "refractive-index difference (no default)."
+                )
+            )
             return
         self.controller.set_phase_mode(mode, delta_n=delta_n)

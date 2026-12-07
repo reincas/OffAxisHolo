@@ -1,26 +1,28 @@
 """Central 2 × 2 views (L2): hologram, spectrum, phase, intensity.
 
-- Hologram in µm (camera pixel pitch), spectrum in spectrum pixels with the sideband filter as a
+- Hologram in µm (camera pixel pitch), spectrum in spectrum pixels with the sideband
+filter as a
   translucent mask, the order marker and the filter circle; phase and intensity on the
   reconstruction grid in µm.
-- Phase and intensity share zoom and pan (same grid); hologram and spectrum have their own axes.
-- Each view has its colour map, a colour bar with the unit and a histogram (``nfqt.ImageView``).
-- A rectangle on the phase view gives region statistics (circular for wrapped phase); a line on
+- Phase and intensity share zoom and pan (same grid); hologram and spectrum have their
+own axes.
+- Each view has its colour map, a colour bar with the unit and a histogram
+(``nfqt.ImageView``).
+- A rectangle on the phase view gives region statistics (circular for wrapped phase); a
+line on
   the phase view gives the profile in the plot below.
 
-Adapted from Albameasure ``fourier_panel`` (2 × 2 layout) and ConfocalStudio views (colleague,
-used with permission); no computation here.
+Adapted from Albameasure ``fourier_panel`` (2 × 2 layout) and ConfocalStudio views
+(colleague, used with permission); no computation here.
 """
 
 from __future__ import annotations
 
 import numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QGridLayout, QLabel, QSplitter, QVBoxLayout, QWidget
-from PySide6.QtCore import Qt
-
 from nfqt.image import ImageView, OverlayItem
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import QGridLayout, QLabel, QSplitter, QVBoxLayout, QWidget
 
 from ..display import PreviewDisplay, region_stats
 
@@ -46,7 +48,9 @@ class ReconstructionViews(QWidget):
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
         self.hologram = ImageView(self, title=self.tr("Hologram"))
-        self.spectrum = ImageView(self, title=self.tr("Spectrum (log |FFT|)"), unit="px")
+        self.spectrum = ImageView(
+            self, title=self.tr("Spectrum (log |FFT|)"), unit="px"
+        )
         self.phase = ImageView(self, title=self.tr("Phase"))
         self.intensity = ImageView(self, title=self.tr("Intensity"))
         self.phase.link(self.intensity)
@@ -61,7 +65,9 @@ class ReconstructionViews(QWidget):
 
         self.profile_plot = pg.PlotWidget(self)
         self.profile_plot.setLabel("bottom", "distance [µm]")
-        self.profile_curve = self.profile_plot.plot([], [], pen=pg.mkPen("c", width=1.5))
+        self.profile_curve = self.profile_plot.plot(
+            [], [], pen=pg.mkPen("c", width=1.5)
+        )
         self.stats_label = QLabel(self)
         bottom = QWidget(self)
         bottom_layout = QVBoxLayout(bottom)
@@ -82,23 +88,37 @@ class ReconstructionViews(QWidget):
         self.display: PreviewDisplay | None = None
         self.phase.profile_changed.connect(self._on_profile)
 
-    # -- data ----------------------------------------------------------------------------------
+    # -- data --------------------------------------------------------------------------
     def show_display(self, display: PreviewDisplay) -> None:
         """Show a computed result."""
         first = self.display is None
         self.display = display
-        for view, image in ((self.hologram, display.hologram), (self.spectrum, display.spectrum),
-                            (self.phase, display.phase), (self.intensity, display.intensity)):
+        for view, image in (
+            (self.hologram, display.hologram),
+            (self.spectrum, display.spectrum),
+            (self.phase, display.phase),
+            (self.intensity, display.intensity),
+        ):
             view.axis_unit = image.axis_unit
-            view.set_image(image.data, pixel_um=image.pixel, unit=image.unit, cmap=image.cmap,
-                           symmetric=image.symmetric)
+            view.set_image(
+                image.data,
+                pixel_um=image.pixel,
+                unit=image.unit,
+                cmap=image.cmap,
+                symmetric=image.symmetric,
+            )
             view.plot.setTitle(image.title)
         row, col = display.order_px
-        overlays = [OverlayItem("mask", display.mask > 0, color="m"),
-                    OverlayItem("point", (col, row), color="r")]
+        overlays = [
+            OverlayItem("mask", display.mask > 0, color="m"),
+            OverlayItem("point", (col, row), color="r"),
+        ]
         if np.isfinite(display.radius_px):
-            overlays.append(OverlayItem("polyline", _circle((col, row), display.radius_px),
-                                        color="r"))
+            overlays.append(
+                OverlayItem(
+                    "polyline", _circle((col, row), display.radius_px), color="r"
+                )
+            )
         self.spectrum.set_overlay(overlays)
         if first:
             self._install_tools()
@@ -108,12 +128,16 @@ class ReconstructionViews(QWidget):
         image = self.phase.data
         ny, nx = image.shape[:2]
         py, px = self.display.phase.pixel
-        self.region = pg.RectROI([nx * px * 0.4, ny * py * 0.4], [nx * px * 0.2, ny * py * 0.2],
-                                 pen=pg.mkPen("y", width=1.5))
+        self.region = pg.RectROI(
+            [nx * px * 0.4, ny * py * 0.4],
+            [nx * px * 0.2, ny * py * 0.2],
+            pen=pg.mkPen("y", width=1.5),
+        )
         self.phase.plot.addItem(self.region)
         self.region.sigRegionChangeFinished.connect(lambda *_: self.update_stats())
-        self.phase.add_line_profile((0.1 * nx * px, 0.5 * ny * py), (0.9 * nx * px, 0.5 * ny * py),
-                                    width=px)
+        self.phase.add_line_profile(
+            (0.1 * nx * px, 0.5 * ny * py), (0.9 * nx * px, 0.5 * ny * py), width=px
+        )
 
     def region_mask(self) -> np.ndarray | None:
         """Boolean mask of the statistics rectangle on the phase grid."""
@@ -125,8 +149,12 @@ class ReconstructionViews(QWidget):
         w, h = self.region.size()
         rows = np.arange(data.shape[0]) * py
         cols = np.arange(data.shape[1]) * px
-        return ((rows[:, None] >= y0) & (rows[:, None] <= y0 + h)
-                & (cols[None, :] >= x0) & (cols[None, :] <= x0 + w))
+        return (
+            (rows[:, None] >= y0)
+            & (rows[:, None] <= y0 + h)
+            & (cols[None, :] >= x0)
+            & (cols[None, :] <= x0 + w)
+        )
 
     def update_stats(self) -> dict:
         """Recompute and show the statistics of the rectangle."""
@@ -138,10 +166,20 @@ class ReconstructionViews(QWidget):
         unit = self.display.phase.unit
         kind = self.tr("circular ") if wrapped else ""
         self.stats_label.setText(
-            self.tr("Region: n = {n}, {kind}mean = {mean:.4g} {u}, {kind}std = {std:.4g} {u}, "
-                    "min = {mn:.4g}, max = {mx:.4g}").format(
-                n=stats["n"], kind=kind, mean=stats["mean"], std=stats["std"], mn=stats["min"],
-                mx=stats["max"], u=unit))
+            self.tr(
+                "Region: n = {n}, {kind}mean = {mean:.4g} {u}, "
+                "{kind}std = {std:.4g} {u}, "
+                "min = {mn:.4g}, max = {mx:.4g}"
+            ).format(
+                n=stats["n"],
+                kind=kind,
+                mean=stats["mean"],
+                std=stats["std"],
+                mn=stats["min"],
+                mx=stats["max"],
+                u=unit,
+            )
+        )
         self.stats_changed.emit(stats)
         return stats
 
@@ -149,4 +187,6 @@ class ReconstructionViews(QWidget):
         distance, profile = values
         self.profile_curve.setData(distance, profile)
         if self.display is not None:
-            self.profile_plot.setLabel("left", f"{self.display.phase.title} [{self.display.phase.unit}]")
+            self.profile_plot.setLabel(
+                "left", f"{self.display.phase.title} [{self.display.phase.unit}]"
+            )
