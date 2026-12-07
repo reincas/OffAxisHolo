@@ -1,5 +1,7 @@
 """Assemble the version-0 workspace in the main window (design §4).
 
+Every panel dock scrolls (nfqt Q5), so the window fits small screens (L17).
+
 Central 2 × 2 views; docks: source (left), parameters and sideband editor (right), log
 (bottom); menu actions for opening files, backgrounds and parameter sets,
 auto-calibration and export.
@@ -42,18 +44,28 @@ class Workspace:
         self.demod = DemodEditor(self.controller, self.views, run_job=window.run_job)
         window.set_central(self.views)
         source_dock = window.add_dock(
-            self.source, window.tr("Source"), "source", Qt.LeftDockWidgetArea
+            self.source,
+            window.tr("Source"),
+            "source",
+            Qt.LeftDockWidgetArea,
+            scroll=True,
         )
         self.browser = BrowserPanel(
             self.controller, run_job=window.run_job, operator=lambda: window.operator
         )
         browser_dock = window.add_dock(
-            self.browser, window.tr("Experiment"), "experiment", Qt.LeftDockWidgetArea
+            self.browser,
+            window.tr("Experiment"),
+            "experiment",
+            Qt.LeftDockWidgetArea,
+            scroll=True,
         )
         window.tabifyDockWidget(source_dock, browser_dock)
         source_dock.raise_()
-        window.add_dock(self.parameters, window.tr("Parameters"), "parameters")
-        window.add_dock(self.demod, window.tr("Sideband"), "sideband")
+        window.add_dock(
+            self.parameters, window.tr("Parameters"), "parameters", scroll=True
+        )
+        window.add_dock(self.demod, window.tr("Sideband"), "sideband", scroll=True)
         self.analysis = AnalysisPanel(
             self.controller,
             self.views,
@@ -61,7 +73,11 @@ class Workspace:
             operator=lambda: window.operator,
         )
         window.add_dock(
-            self.analysis, window.tr("Analysis"), "analysis", Qt.BottomDockWidgetArea
+            self.analysis,
+            window.tr("Analysis"),
+            "analysis",
+            Qt.BottomDockWidgetArea,
+            scroll=True,
         )
         self.analysis.exported.connect(
             lambda path: window.show_status(window.tr("Exported to ") + path)
