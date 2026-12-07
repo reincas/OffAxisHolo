@@ -118,6 +118,11 @@ class Workspace:
             self.demod.auto_calibrate,
             menu=w.tools_menu,
         )
+        # the panel buttons open the same dialogs as the menu entries
+        self.source.open_button.clicked.connect(self.ask_open)
+        self.source.background_button.clicked.connect(self.ask_background)
+        self.parameters.load_button.clicked.connect(self.ask_parameter_set)
+        self.demod.save_button.clicked.connect(self.ask_save_version)
 
     # -- dialogs -----------------------------------------------------------------------
     def ask_open(self) -> None:
@@ -154,6 +159,13 @@ class Workspace:
         )
         if path:
             self._guard(self.parameters.load_parameter_set, path)
+
+    def ask_save_version(self) -> None:
+        folder = QFileDialog.getExistingDirectory(
+            self.window, self.window.tr("Save the new parameter-set version into")
+        )
+        if folder:
+            self._guard(self.demod.save_new_version, folder)
 
     def ask_export(self) -> None:
         folder = QFileDialog.getExistingDirectory(

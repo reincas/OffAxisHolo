@@ -173,3 +173,51 @@ def test_live_with_the_simulated_service(qtbot, workspace):
         workspace.source.connection is None
         and workspace.source.warning_label.text() == ""
     )
+
+
+def test_panel_buttons_open_their_dialogs(
+    qtbot, workspace, tmp_path, synthetic_source, monkeypatch
+):
+    """Every file button of the source, parameter and sideband panels works.
+
+    Found in the maintainer's GUI test of 2026-12-07: four buttons were never connected.
+    """
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QFileDialog
+
+    from offaxisholo.config.parameter_set import save_parameter_set
+
+    holo, bg = _write_inputs(tmp_path, synthetic_source)
+    example = json.loads(
+        (CONTRACTS / "ParameterSet.example.json").read_text(encoding="utf-8")
+    )
+    example["objective"]["pixel_um"] = [0.1, 0.1]
+    example["camera"]["roi_shape_px"] = [128, 128]
+    example["reconstruction"]["crop_px"] = 128
+    example["reconstruction"]["mask"]["size_px"] = 30
+    set_path = tmp_path / "set.json"
+    save_parameter_set(example, set_path)
+    answers = iter([str(holo), str(bg), str(set_path)])
+    monkeypatch.setattr(
+        QFileDialog,
+        "getOpenFileName",
+        staticmethod(lambda *a, **k: (next(answers), "")),
+    )
+    out = tmp_path / "versions"
+    out.mkdir()
+    monkeypatch.setattr(
+        QFileDialog, "getExistingDirectory", staticmethod(lambda *a, **k: str(out))
+    )
+
+    qtbot.mouseClick(workspace.source.open_button, Qt.LeftButton)
+    assert len(workspace.controller.frames) == 4
+    qtbot.mouseClick(workspace.source.background_button, Qt.LeftButton)
+    assert len(workspace.controller.background) == 4
+    workspace.parameters.dc_radius_box.setValue(10)
+    with qtbot.waitSignal(workspace.controller.display_ready, timeout=10000):
+        qtbot.mouseClick(workspace.parameters.load_button, Qt.LeftButton)
+    assert workspace.controller.config.demod.order == (-32, -32)
+    assert workspace.demod.save_button.isEnabled()
+    with qtbot.waitSignal(workspace.demod.saved, timeout=5000):
+        qtbot.mouseClick(workspace.demod.save_button, Qt.LeftButton)
+    assert len(list(out.glob("*.json"))) == 1
