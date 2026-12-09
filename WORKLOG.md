@@ -1101,3 +1101,11 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** OffAxisHolo full suite 514 passed, 21 skipped (oah venv, nfqt `feat/q5-fit-screen`); GUI driven offscreen with `data/developed/DOE1.tif` + `DOE_background.tif` (63x) and `data/print/rect1.png` (20x): checklist, Reconstruct, views, PSD, stability, probes, z refocus, height mode, export, experiment browser, simulated live
 - **Commits:** `c239a03`, `dbf4f6f`, `6c1dd6c`, `d36edfb`, `761e8da` (branch `fix/gui-acceptance` on `fix/gui-usability`)
 - **Follow-ups:** L28; merge order nfqt Q5 → `fix/gui-usability` → `fix/gui-acceptance`; L22 (maintainer check on the real screen) still open
+
+### 2026-12-09 23:27 CET — [L29] Design review findings recorded
+- **Status:** done (todo recorded; implementation open)
+- **Changes:**
+  - `TODO.md`: new L29 (plain axes on the profile and analysis plots, Parameters/Sideband docks at 1280×720)
+- **Tests:** OffAxisHolo GUI 63 passed against a temporary merge of nfqt Q5 + Q6 + Q7
+- **Commits:** see the docs(todo) commit of this entry
+- **Follow-ups:** L29 after nfqt Q5 and Q7 are merged

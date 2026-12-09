@@ -278,6 +278,15 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
   - Size: S
   - Depends on: –
   - Done when: (a) after a hologram of another size the spectrum view no longer shows the order circle and sideband values of the old configuration; (b) the log dock shows one line for a user file error (wrong format, missing file) and keeps the traceback in the log file only; (c) the extra `[live]` named in `docs/gui/DESIGN.md`, `docs/gui/EXE.md`, `gui/live.py` and `gui/sources.py` exists in `pyproject.toml` or the texts name the real install (DHMConnect with its extra `[client]`); (d) probe statistics are recomputed or cleared when a new hologram is shown. Each with a test.
+- [ ] L29: Plain axes and readable docks at 1280×720 (found during the design review of 2026-12-09) [phase: 6]
+  - Priority: low
+  - Size: S
+  - Depends on: nfqt Q5 and Q7 merged
+  - Done when: (a) the profile plot (`gui/panels/views.py`) and the three plots in `gui/panels/analysis.py` call
+    `nfqt.plots.plain_axes`; (b) at 1280×720 the Parameters and Sideband docks show their labels without truncation
+    and without a horizontal scrollbar (shorter labels, tool tips for the long names, or two-row forms). Each with a
+    test.
+
 ## In Progress
 <!-- Claude Code moves a todo here when starting work. -->
 
