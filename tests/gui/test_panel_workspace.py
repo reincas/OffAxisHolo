@@ -340,3 +340,25 @@ def test_a_reconstruction_clears_the_message_of_an_earlier_failure(
     window.show_status("Exported to somewhere")
     workspace.controller.display_ready.emit(workspace.controller.last_display)
     assert window.status_text.text() == "Exported to somewhere"
+
+
+def test_live_buttons_without_dhmconnect_explain_instead_of_raising(
+    workspace, monkeypatch
+):
+    """Connect and "Use simulated service" both answer with the install hint when
+    dhmconnect is missing (EXE test step 8; found during the GUI acceptance test of
+    2026-12-09: the simulated button raised ModuleNotFoundError in the slot)."""
+    import offaxisholo.gui.live as live
+
+    def missing(*_args, **_kwargs):
+        raise ModuleNotFoundError("No module named 'dhmconnect'")
+
+    monkeypatch.setattr(live, "start_simulated", missing)
+    monkeypatch.setattr(live, "connect", missing)
+    source = workspace.source
+    source.simulate_button.click()
+    assert "dhmconnect" in source.live_label.text()
+    assert source.connection is None
+    source.live_label.setText("")
+    source.connect_button.click()
+    assert "dhmconnect" in source.live_label.text()

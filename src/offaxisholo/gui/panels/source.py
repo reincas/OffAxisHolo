@@ -207,14 +207,14 @@ class SourcePanel(QWidget):
 
     # -- live --------------------------------------------------------------------------
     def _connect_clicked(self) -> None:
-        from ..live import connect
+        from .. import live
 
         try:
-            connection = connect(self.host_edit.text().strip(), self.port_box.value())
-        except ImportError:
-            self.live_label.setText(
-                self.tr("Live mode needs the extra [live] (dhmconnect, pyzmq).")
+            connection = live.connect(
+                self.host_edit.text().strip(), self.port_box.value()
             )
+        except ImportError:
+            self._explain_missing_live()
             return
         except Exception as exc:  # noqa: BLE001 - DhmUnavailable and network errors
             self.live_label.setText(
@@ -228,9 +228,22 @@ class SourcePanel(QWidget):
 
     def start_simulated(self) -> None:
         """Start the simulated service (development, decision G1) and attach to it."""
-        from ..live import start_simulated
+        from .. import live
 
-        self.attach(start_simulated())
+        try:
+            connection = live.start_simulated()
+        except ImportError:
+            self._explain_missing_live()
+            return
+        self.attach(connection)
+
+    def _explain_missing_live(self) -> None:
+        self.live_label.setText(
+            self.tr(
+                "Live mode needs the packages dhmconnect and pyzmq (extra [live]: "
+                "install DHMConnect with its extra [client])."
+            )
+        )
 
     def attach(self, connection: Any) -> None:
         """Show the frames of a :class:`~offaxisholo.gui.live.LiveConnection`."""
