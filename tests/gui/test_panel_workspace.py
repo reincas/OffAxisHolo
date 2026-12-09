@@ -391,3 +391,24 @@ def test_a_hologram_of_another_size_is_reported_not_computed(
     changes.clear()
     controller.set_live_frame(small)  # same size again: nothing to re-locate
     assert changes == []
+
+
+def test_live_frames_faster_than_the_delay_still_recompute(qtbot, workspace):
+    """The recompute delay must not starve under a steady live stream: frames every
+    20 ms with a 60 ms delay still give a recompute about every 60 ms (found during
+    the GUI acceptance test of 2026-12-09: at 10 fps and 150 ms the live view never
+    updated)."""
+    import time
+
+    from offaxisholo.gui.sources import Frame
+
+    controller = workspace.controller
+    controller._timer.setInterval(60)
+    attempts = []
+    controller.failed.connect(attempts.append)  # no configuration: every attempt fails
+    frame = Frame(np.zeros((32, 32), np.float32), 0, None, {})
+    end = time.monotonic() + 0.6
+    while time.monotonic() < end:
+        controller.set_live_frame(frame)
+        qtbot.wait(20)
+    assert len(attempts) >= 4

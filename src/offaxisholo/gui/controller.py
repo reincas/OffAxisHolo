@@ -116,7 +116,8 @@ class ReconstructionController(QObject):
         self.frame_index = 0
         if previous is not None and previous != self._frame_shape():
             self.frames_changed.emit(1)
-        self.schedule()
+        # a steady stream must not keep restarting the delay (it would never fire)
+        self.schedule(restart=False)
 
     def _frame_shape(self) -> tuple[int, ...] | None:
         """Shape of the current hologram, or None without frames."""
@@ -252,10 +253,19 @@ class ReconstructionController(QObject):
             ),
         ]
 
-    def schedule(self) -> None:
-        """Recompute after the short delay (restarts the delay)."""
+    def schedule(self, *, restart: bool = True) -> None:
+        """Recompute after the short delay.
+
+        Parameters
+        ----------
+        restart : bool
+            True (edits): restart the delay, so a burst of changes computes once.
+            False (live frames): keep a running delay, so a stream faster than the
+            delay still recomputes once per delay with the newest frame.
+        """
         self.state_changed.emit()
-        self._timer.start()
+        if restart or not self._timer.isActive():
+            self._timer.start()
 
     def recompute_now(self) -> None:
         """Submit the current state to the compute worker."""
