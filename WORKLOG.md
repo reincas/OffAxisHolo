@@ -1069,3 +1069,14 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** numerical compensation, progress / dialogs, golden, import hygiene: 44 passed
 - **Commits:** `12d6132` feat(pipeline): enable the numerical compensation in ReconstructionPipeline [P17]
 - **Follow-ups:** real pairs from the golden base
+
+### 2026-12-09 19:02 CET — [L0, K28] Master plan v0.6 copy, CLAUDE.md facts, K28 decided row
+- **Status:** done
+- **Changes:**
+  - `docs/system/SOFTWARE_PLAN_OVERVIEW.md`: byte-identical copy of the master v0.6 (GUI-E5/E6 in §12, milestone state in §8)
+  - `CLAUDE.md`: Python ≥ 3.12; product interface and GUI described as existing; architecture adds `gui/`, `config/parameter_set.py`, `log.py`, `reconstruction/fresnel.py`, `reconstruction/numerical_compensation.py`, `realtime/quality.py`, `realtime/reference_mask.py` (Current Status / Status Update Anchor untouched)
+  - `TODO.md`: the "Decided" row K28 of 2026-12-05 ("aliases removed after one release") carries the note that the decision of 2026-12-06 superseded it (aliases and old JSON keys stay permanently)
+  - `WORKLOG.md`: this entry
+- **Tests:** none (documentation only); baseline of the day on `fix/gui-usability`: 509 passed, 21 skipped (venv `%LOCALAPPDATA%\nanofactory-venvs\oah`)
+- **Commits:** `a11cc73` docs(system): copy master plan v0.6; `ade9033` docs: bring the CLAUDE.md facts up to date; this `docs(todo)` commit
+- **Follow-ups:** none (branch `docs/plan-v0.6-and-claude-md` from `Holo_HR` for the maintainer to merge; independent of `fix/gui-usability`)
