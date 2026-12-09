@@ -321,3 +321,22 @@ def test_checklist_and_reconstruct_button(
     workspace.controller.schedule()
     with qtbot.waitSignal(workspace.controller.display_ready, timeout=10000):
         qtbot.mouseClick(source.reconstruct_button, Qt.LeftButton)
+
+
+def test_a_reconstruction_clears_the_message_of_an_earlier_failure(
+    qtbot, workspace, window, tmp_path, synthetic_source, synthetic_config
+):
+    """Hologram first, background later: the hint "Open background frames …" must not
+    stay in the status bar once the reconstruction is shown (found during the GUI
+    acceptance test of 2026-12-09)."""
+    holo, bg = _write_inputs(tmp_path, synthetic_source)
+    workspace.controller.set_config(synthetic_config)
+    with qtbot.waitSignal(workspace.controller.failed, timeout=10000):
+        workspace.source.open_file(holo)
+    assert "background" in window.status_text.text()
+    with qtbot.waitSignal(workspace.controller.display_ready, timeout=10000):
+        workspace.source.open_background(bg)
+    assert window.status_text.text() == ""
+    window.show_status("Exported to somewhere")
+    workspace.controller.display_ready.emit(workspace.controller.last_display)
+    assert window.status_text.text() == "Exported to somewhere"

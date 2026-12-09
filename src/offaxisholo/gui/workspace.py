@@ -83,7 +83,9 @@ class Workspace:
             lambda path: window.show_status(window.tr("Exported to ") + path)
         )
         self.controller.display_ready.connect(self.views.show_display)
-        self.controller.failed.connect(window.show_status)
+        self._failure_message = ""
+        self.controller.failed.connect(self._on_failed)
+        self.controller.display_ready.connect(self._clear_failure)
         self.parameters.parameter_set_loaded.connect(self._on_parameter_set)
         self.source.opened.connect(window.add_recent)
         self.source.opened.connect(self._detect_preset)
@@ -204,6 +206,21 @@ class Workspace:
             logging.getLogger("offaxisholo.gui").exception("action failed")
             QMessageBox.warning(self.window, self.window.tr("OffAxisHolo"), str(exc))
             return None
+
+    # -- status bar ------------------------------------------------------------------
+    def _on_failed(self, message: str) -> None:
+        """Show why nothing could be computed (remembered until a result arrives)."""
+        self._failure_message = message
+        self.window.show_status(message)
+
+    def _clear_failure(self, _display: Any = None) -> None:
+        """A result arrived: remove the earlier failure message, keep any other."""
+        if (
+            self._failure_message
+            and self.window.status_text.text() == self._failure_message
+        ):
+            self.window.status_text.setText("")  # no empty log line
+        self._failure_message = ""
 
     # -- actions -----------------------------------------------------------------------
     def export(self, folder: str | Path) -> Path:
