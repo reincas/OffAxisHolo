@@ -362,3 +362,32 @@ def test_live_buttons_without_dhmconnect_explain_instead_of_raising(
     source.live_label.setText("")
     source.connect_button.click()
     assert "dhmconnect" in source.live_label.text()
+
+
+def test_a_hologram_of_another_size_is_reported_not_computed(
+    qtbot, workspace, tmp_path, synthetic_source, synthetic_config
+):
+    """Switching from a 128 x 128 file to 64 x 64 live frames keeps the old background
+    and configuration: the window says so instead of failing with an IndexError
+    (found during the GUI acceptance test of 2026-12-09)."""
+    from offaxisholo.gui.sources import Frame
+
+    _ready(qtbot, workspace, tmp_path, synthetic_source, synthetic_config)
+    controller = workspace.controller
+    assert controller.problem() == ""
+    changes = []
+    controller.frames_changed.connect(changes.append)
+    small = Frame(np.zeros((64, 64), np.float32), 0, None, {})
+    controller._timer.setInterval(60000)
+    controller.set_live_frame(small)
+    assert changes == [1]  # a preset in use locates the order again
+    problem = controller.problem()
+    assert "128" in problem and "64" in problem
+    checklist = dict(controller.checklist())
+    assert not all(checklist.values())
+    with qtbot.waitSignal(controller.failed, timeout=5000) as blocker:
+        controller.recompute_now()
+    assert "IndexError" not in blocker.args[0]
+    changes.clear()
+    controller.set_live_frame(small)  # same size again: nothing to re-locate
+    assert changes == []

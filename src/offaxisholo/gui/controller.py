@@ -106,10 +106,45 @@ class ReconstructionController(QObject):
         self.schedule()
 
     def set_live_frame(self, frame: Frame) -> None:
-        """Show a frame from a live source (replaces the frame list by this frame)."""
+        """Show a frame from a live source (replaces the frame list by this frame).
+
+        A frame of another size than the previous one is announced through
+        ``frames_changed`` (a preset in use then locates the order again).
+        """
+        previous = self._frame_shape()
         self.frames = [frame]
         self.frame_index = 0
+        if previous is not None and previous != self._frame_shape():
+            self.frames_changed.emit(1)
         self.schedule()
+
+    def _frame_shape(self) -> tuple[int, ...] | None:
+        """Shape of the current hologram, or None without frames."""
+        if not self.frames:
+            return None
+        frame = self.frames[min(self.frame_index, len(self.frames) - 1)]
+        return tuple(np.shape(frame.image))
+
+    def _size_problems(self) -> tuple[str, str]:
+        """Messages for a configuration and a background that do not fit the size of
+        the current hologram (empty strings where they fit)."""
+        shape = self._frame_shape()
+        if shape is None:
+            return "", ""
+        config = ""
+        if self.config is not None and tuple(shape) != (self.config.demod.size,) * 2:
+            config = self.tr(
+                "The configuration is for {n} x {n} holograms, this one is {h} x {w}: "
+                "choose the preset again or load a matching parameter set."
+            ).format(n=self.config.demod.size, h=shape[0], w=shape[1])
+        background = ""
+        if self.background and tuple(np.shape(self.background[0])) != tuple(shape):
+            bh, bw = np.shape(self.background[0])[:2]
+            background = self.tr(
+                "The background is {bh} x {bw}, the hologram {h} x {w}: open a "
+                "background of the same size."
+            ).format(bh=bh, bw=bw, h=shape[0], w=shape[1])
+        return config, background
 
     def set_background(self, frames: Sequence[Any] | None) -> None:
         """Background frames (arrays or :class:`Frame`)."""
@@ -180,6 +215,9 @@ class ReconstructionController(QObject):
             return self.tr(
                 "Calibrate the first order (Auto-calibrate or drag it on the spectrum)."
             )
+        config_size, background_size = self._size_problems()
+        if config_size:
+            return config_size
         if (
             not self.background
             and getattr(self.compute, "location", "local") != "remote"
@@ -188,6 +226,8 @@ class ReconstructionController(QObject):
                 "Open background frames (Open background…); the reconstruction "
                 "divides by the background field."
             )
+        if background_size and getattr(self.compute, "location", "local") != "remote":
+            return background_size
         return ""
 
     def checklist(self) -> list[tuple[str, bool]]:
@@ -197,10 +237,14 @@ class ReconstructionController(QObject):
         parameter set, first order (L19).
         """
         remote = getattr(self.compute, "location", "local") == "remote"
-        has_config = self.config is not None
+        config_size, background_size = self._size_problems()
+        has_config = self.config is not None and not config_size
         return [
             (self.tr("Hologram"), bool(self.frames)),
-            (self.tr("Background"), bool(self.background) or remote),
+            (
+                self.tr("Background"),
+                (bool(self.background) and not background_size) or remote,
+            ),
             (self.tr("Preset or parameter set"), has_config),
             (
                 self.tr("First order"),
