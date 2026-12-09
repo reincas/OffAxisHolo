@@ -1089,3 +1089,15 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Commits:** `3ced623` chore(gui): format the GUI package and its tests with black and ruff [L17], `e6ef872` fix(gui): connect the open, background, parameter-set and save buttons [L16], `3916e02` fix(gui): let every panel dock scroll so the window fits the screen [L17], `055a04d` feat(config): set the Zeiss 63x propagation distance to -2 um [L18], `7d79d43` feat(gui): choose a library DHM preset instead of a parameter set [L18], `ae3d77b` feat(gui): show a readiness checklist and a Reconstruct button [L19], `61ab826` docs(gui): describe the three-step workflow with presets [L18, L19]; nfqt `c2cf201`
 - **Follow-ups:** L20 (flaky run_job test), L21 (pytest-qt for GUI tests), L22 (maintainer check); merge nfqt `feat/q5-fit-screen` together with this branch (the GUI needs `add_dock(scroll=)`); a full GUI test run once hung for 10 min and could not be reproduced (three later runs 12–21 s)
 
+### 2026-12-09 19:24 CET — [L23, L24, L25, L26, L27] GUI acceptance test and fixes
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/gui/sources.py`: colour pages converted to grey (L23)
+  - `src/offaxisholo/gui/workspace.py`: failure message cleared by the next result (L24)
+  - `src/offaxisholo/gui/panels/source.py`: missing dhmconnect explained on both live buttons (L25)
+  - `src/offaxisholo/gui/controller.py`: size checks in `problem()` / `checklist()`, `frames_changed` on a shape change (L26); `schedule(restart=False)` for live frames (L27)
+  - `tests/gui/test_sources.py` (L23), `tests/gui/test_panel_workspace.py` (L24–L27): one regression test per fix
+  - `TODO.md`: L23–L27 to Done, new L28 (minor findings)
+- **Tests:** OffAxisHolo full suite 514 passed, 21 skipped (oah venv, nfqt `feat/q5-fit-screen`); GUI driven offscreen with `data/developed/DOE1.tif` + `DOE_background.tif` (63x) and `data/print/rect1.png` (20x): checklist, Reconstruct, views, PSD, stability, probes, z refocus, height mode, export, experiment browser, simulated live
+- **Commits:** `c239a03`, `dbf4f6f`, `6c1dd6c`, `d36edfb`, `761e8da` (branch `fix/gui-acceptance` on `fix/gui-usability`)
+- **Follow-ups:** L28; merge order nfqt Q5 → `fix/gui-usability` → `fix/gui-acceptance`; L22 (maintainer check on the real screen) still open

@@ -273,6 +273,11 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
   - Depends on: L16–L19, nfqt Q5
   - Done when: the maintainer opened a hologram and background with a preset on the Work-PC screen, the window fits and the docks resize; remarks are added as new todos.
 
+- [ ] L28: Minor findings of the GUI acceptance test of 2026-12-09 (found during L23–L27) [phase: 6]
+  - Priority: low
+  - Size: S
+  - Depends on: –
+  - Done when: (a) after a hologram of another size the spectrum view no longer shows the order circle and sideband values of the old configuration; (b) the log dock shows one line for a user file error (wrong format, missing file) and keeps the traceback in the log file only; (c) the extra `[live]` named in `docs/gui/DESIGN.md`, `docs/gui/EXE.md`, `gui/live.py` and `gui/sources.py` exists in `pyproject.toml` or the texts name the real install (DHMConnect with its extra `[client]`); (d) probe statistics are recomputed or cleared when a new hologram is shown. Each with a test.
 ## In Progress
 <!-- Claude Code moves a todo here when starting work. -->
 
@@ -352,6 +357,11 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
     `live` extra waits for DHMConnect DL-C1, the script entry for L1. The `gui` extra may be added now.
 
 ## Done
+- [x] L23: Single-page colour TIFF / PNG opened as many frames (found during the GUI acceptance test of 2026-12-09) — 2026-12-09 — a 1024 × 1024 RGB TIFF became 1024 frames of 1024 × 3; every page is now converted to grey like `io.loader.DataLoader` (BGR / BGRA → grey) — commits: `c239a03`.
+- [x] L24: Failure message stayed after a successful reconstruction (found during the GUI acceptance test of 2026-12-09) — 2026-12-09 — the status line is cleared on the next shown result if it still shows the failure — commits: `dbf4f6f`.
+- [x] L25: "Use simulated service" raised ModuleNotFoundError without dhmconnect (found during the GUI acceptance test of 2026-12-09) — 2026-12-09 — both live buttons explain the missing packages and how to install them — commits: `6c1dd6c`.
+- [x] L26: IndexError on a hologram of another size than background or configuration (found during the GUI acceptance test of 2026-12-09) — 2026-12-09 — the readiness checklist and `problem()` name the size mismatch; nothing is computed until it is fixed — commits: `d36edfb`.
+- [x] L27: Live view froze when frames came faster than the recompute delay (found during the GUI acceptance test of 2026-12-09) — 2026-12-09 — a live frame no longer restarts a running debounce timer (simulated service: 18 displays in 10 s instead of 0) — commits: `761e8da`.
 - [x] L16: Connect the dead panel buttons (found during the maintainer's GUI test 2026-12-07) — 2026-12-07 — "Open hologram…", "Open background…", "Load parameter set…" and "Save as new parameter-set version…" were never connected (only the File menu worked; the tests called the methods directly); now wired to the same dialogs, with a test that clicks them — commits: `e6ef872`.
 - [x] L17: Window fits the screen, docks resizable (found during the maintainer's GUI test 2026-12-07) — 2026-12-07 — the panels forced a minimum window size of 1622 × 1124 px on a 1920 × 1080 screen, so the analysis dock could not grow; all panel docks scroll (nfqt Q5 `add_dock(scroll=True)`), the minimum is now about 345 × 410 px, and nfqt keeps a restored window on the screen (85 % centred on the first start); the GUI package was formatted once with black / ruff (maintainer decision 2026-12-07) — commits: `3ced623`, `3916e02`; nfqt `c2cf201`.
 - [x] L18: DHM presets in the GUI (found during the maintainer's GUI test 2026-12-07) — 2026-12-07 — "DHM preset" box (Zeiss 63x / 20x) as alternative to parameter sets: wavelength, pitch, DC radius and z from the preset, first order located on every opened hologram, mask / crop / propagation index as `HologramProcessor`; remembered in the session, detected from the magnification of a `.zdc`; Zeiss 63x `propagationDistance` set to −2 µm (maintainer decision 2026-12-07); checked on a real 63x capture (order (−263, 245), 1.2 s) — commits: `055a04d`, `7d79d43`, `61ab826`.
