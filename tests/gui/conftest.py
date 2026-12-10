@@ -15,7 +15,12 @@ for _module in ("PySide6", "pyqtgraph", "pytestqt", "nfqt"):
     try:
         __import__(_module)
     except ImportError:
-        collect_ignore_glob = ["test_*qt*.py", "test_app*.py", "test_panel*.py", "test_views*.py"]
+        collect_ignore_glob = [
+            "test_*qt*.py",
+            "test_app*.py",
+            "test_panel*.py",
+            "test_views*.py",
+        ]
         break
 
 
@@ -48,7 +53,8 @@ def synthetic_source():
 
 @pytest.fixture
 def synthetic_config():
-    """Realtime configuration matching ``synthetic_source`` (order (-32, -32), no crop)."""
+    """Realtime configuration matching ``synthetic_source`` (order (-32, -32), no
+    crop)."""
     from synthetic_dhm import make_config
 
     return make_config(order=(-32, -32), size=128)

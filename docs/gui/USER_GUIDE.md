@@ -21,25 +21,39 @@ offaxisholo-gui                                    # or: python -m offaxisholo.g
 Options: `--compute local|remote|remote_only` (default `local`: the GUI computes on the PC that starts it),
 `--host`, `--port` (DHM service for `remote`).
 
-## 2. A reconstruction in five steps
+## 2. A reconstruction in three steps
 
-1. **File ▸ Open hologram…** — `.tif` (also multi-page), `.png`, `.npy`, `.zdc` or a video. With several frames the
-   *Frame* box chooses the one shown.
-2. **File ▸ Open background…** — background frames of the empty substrate (the reconstruction divides by the
-   background field).
-3. **Source ▸ Parameter set…** — camera, objective and reconstruction settings. A set without an order calibration is
-   calibrated on the open frames (the *DC radius for the order search* excludes the zero order from the search). The
-   file itself is never changed.
-4. Check the **Sideband** dock: drag or resize the yellow circle on the spectrum, double-click a peak, or press
-   **Auto-calibrate order**. The panel shows the integer order, a sub-pixel estimate (diagnosis only), the distance
-   to the DC term and the largest radius without overlap; a red message explains a radius that does not fit.
-5. Read phase and intensity. Cheap changes (sideband, z, display) recompute automatically after a short delay;
-   while a computation runs only the newest request waits.
+1. **Open hologram…** (button in the *Source* dock or **File ▸ Open…**): `.tif` (also multi-page), `.png`, `.npy`,
+   `.zdc` or a video. With several frames the *Frame* box chooses the one shown. A `.zdc` container whose objective
+   magnification matches a preset selects that preset by itself.
+2. **Open background…**: background frames of the empty substrate (the reconstruction divides by the background
+   field).
+3. **DHM preset** (top of the *Parameters* dock): *Zeiss 63x* or *Zeiss 20x*. The preset gives wavelength, pixel pitch,
+   DC radius and the start value of z (63x: −2 µm); the first order is located automatically on every opened hologram,
+   the mask gets the largest radius that does not touch the DC term, as in the offline library. The GUI remembers the
+   preset for the next start, so after the first time only steps 1 and 2 remain.
+
+The checklist at the top of the *Source* dock shows what is still missing (✓ / ✗ for hologram, background, preset or
+parameter set, first order). As soon as everything is there, phase and intensity appear by themselves; changes of the
+sideband, z or the display recompute automatically after a short delay (while a computation runs only the newest
+request waits). **Reconstruct** computes again at once.
+
+Instead of a preset, **Load parameter set…** loads a DHMConnect parameter set (camera, objective and reconstruction
+settings). A set without an order calibration is calibrated on the open frames (the *DC radius for the order search*
+excludes the zero order from the search); the file itself is never changed.
+
+Check the **Sideband** dock when the order looks wrong: drag or resize the yellow circle on the spectrum, double-click a
+peak, or press **Auto-calibrate order**. The panel shows the integer order, a sub-pixel estimate (diagnosis only), the
+distance to the DC term and the largest radius without overlap; a red message explains a radius that does not fit.
 
 ![Sideband editor](img/sideband_editor.png)
 
 Save a calibration with **Save as new parameter-set version…**: the GUI writes a *new* file with the next `-vN` id and
 a new `config_hash`; an existing parameter set is never overwritten.
+(Only for parameter sets; a preset is not stored as a parameter set.)
+
+Every dock scrolls when it is smaller than its content, so the window fits any screen; dock sizes and positions are
+kept for the next start.
 
 ## 3. Parameters and views
 

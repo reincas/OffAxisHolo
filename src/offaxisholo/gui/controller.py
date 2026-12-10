@@ -1,12 +1,15 @@
-"""Controller of the reconstruction views (L2, L11): source + configuration → displayed result.
+"""Controller of the reconstruction views (L2, L11): source + configuration → displayed
+result.
 
-The controller holds the current source, frame, background, configuration and display options.
-Every change schedules a recomputation that runs in one ``nfqt.jobs.LatestOnly`` worker (the
-single compute worker of design §5.2): cheap steps recompute automatically after a short delay
-(~150 ms, decision G7), and while a computation runs only the newest request waits.
+The controller holds the current source, frame, background, configuration and display
+options. Every change schedules a recomputation that runs in one
+``nfqt.jobs.LatestOnly`` worker (the single compute worker of design §5.2): cheap steps
+recompute automatically after a short delay (~150 ms, decision G7), and while a
+computation runs only the newest request waits.
 
 The computation itself goes through a ``ComputeBackend`` (``LocalCompute`` standalone,
-``RemoteCompute`` embedded, L14); the controller never touches arrays beyond picking frames.
+``RemoteCompute`` embedded, L14); the controller never touches arrays beyond picking
+frames.
 """
 
 from __future__ import annotations
@@ -17,9 +20,8 @@ from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
-from PySide6.QtCore import QObject, QTimer, Signal
-
 from nfqt.jobs import LatestOnly
+from PySide6.QtCore import QObject, QTimer, Signal
 
 from .compute import ComputeBackend, LocalCompute
 from .display import PreviewDisplay, build_display, build_live_display
@@ -38,12 +40,16 @@ class ReconstructionController(QObject):
     display_ready(object)
         A :class:`~offaxisholo.gui.display.PreviewDisplay` for the current state.
     failed(str)
-        Why the current state cannot be shown (missing background, invalid configuration …).
+        Why the current state cannot be shown (missing background, invalid configuration
+        …).
     busy(bool)
     config_changed(object)
         The configuration after a change (the editor panels follow it).
     frames_changed(int)
         Number of frames of the new source.
+    state_changed()
+        Source, background or configuration changed (the readiness checklist follows
+        it, L19).
     """
 
     display_ready = Signal(object)
@@ -51,9 +57,15 @@ class ReconstructionController(QObject):
     busy = Signal(bool)
     config_changed = Signal(object)
     frames_changed = Signal(int)
+    state_changed = Signal()
 
-    def __init__(self, compute: ComputeBackend | None = None, parent: QObject | None = None, *,
-                 delay_ms: int = 150):
+    def __init__(
+        self,
+        compute: ComputeBackend | None = None,
+        parent: QObject | None = None,
+        *,
+        delay_ms: int = 150,
+    ):
         super().__init__(parent)
         self.compute = compute or LocalCompute()
         self.source: Any = None
@@ -81,7 +93,7 @@ class ReconstructionController(QObject):
         self._timer.setInterval(int(delay_ms))
         self._timer.timeout.connect(self.recompute_now)
 
-    # -- state ---------------------------------------------------------------------------------
+    # -- state -------------------------------------------------------------------------
     def set_source(self, source: Any, *, max_frames: int | None = None) -> None:
         """Use a finite source (reads its frames and its background, if any)."""
         self.source = source
@@ -101,8 +113,11 @@ class ReconstructionController(QObject):
 
     def set_background(self, frames: Sequence[Any] | None) -> None:
         """Background frames (arrays or :class:`Frame`)."""
-        self.background = None if frames is None else [
-            np.asarray(getattr(f, "image", f)) for f in frames]
+        self.background = (
+            None
+            if frames is None
+            else [np.asarray(getattr(f, "image", f)) for f in frames]
+        )
         self.schedule()
 
     def set_config(self, config: Any) -> None:
@@ -113,9 +128,12 @@ class ReconstructionController(QObject):
         self.schedule()
 
     def update_demod(self, **changes: Any) -> None:
-        """Change fields of ``config.demod`` (order, radius, mask, sideband_alpha, …)."""
+        """Change fields of ``config.demod`` (order, radius, mask, sideband_alpha,
+        …)."""
         if self.config is None:
-            self.failed.emit(self.tr("Load a parameter set first."))
+            self.failed.emit(
+                self.tr("Choose a DHM preset or load a parameter set first.")
+            )
             return
         demod = dataclasses.replace(self.config.demod, **changes)
         try:
@@ -144,26 +162,55 @@ class ReconstructionController(QObject):
         self.schedule()
 
     def set_filter_mask(self, mask: np.ndarray | None) -> None:
-        """A drawn sideband filter (K30) or None for the configured circle / Tukey filter."""
+        """A drawn sideband filter (K30) or None for the configured circle / Tukey
+        filter."""
         self.filter_mask = mask
         self.schedule()
 
-    # -- computation ---------------------------------------------------------------------------
+    # -- computation -------------------------------------------------------------------
     def problem(self) -> str:
         """Why nothing can be computed now (empty string: ready)."""
         if not self.frames:
-            return self.tr("Open a hologram (File ▸ Open…).")
+            return self.tr("Open a hologram (Open hologram… or File ▸ Open…).")
         if self.config is None:
-            return self.tr("Load a parameter set (Source ▸ Parameter set…).")
+            return self.tr(
+                "Choose a DHM preset or load a parameter set (Parameters dock)."
+            )
         if self.config.demod.order is None:
-            return self.tr("Calibrate the first order (Auto-calibrate or drag it on the spectrum).")
-        if not self.background and getattr(self.compute, "location", "local") != "remote":
-            return self.tr("Load background frames (Source ▸ Background…); the reconstruction "
-                           "divides by the background field.")
+            return self.tr(
+                "Calibrate the first order (Auto-calibrate or drag it on the spectrum)."
+            )
+        if (
+            not self.background
+            and getattr(self.compute, "location", "local") != "remote"
+        ):
+            return self.tr(
+                "Open background frames (Open background…); the reconstruction "
+                "divides by the background field."
+            )
         return ""
+
+    def checklist(self) -> list[tuple[str, bool]]:
+        """What a reconstruction needs, in order, with ``True`` where it is present.
+
+        Hologram, background (not needed when the DHM service computes), preset or
+        parameter set, first order (L19).
+        """
+        remote = getattr(self.compute, "location", "local") == "remote"
+        has_config = self.config is not None
+        return [
+            (self.tr("Hologram"), bool(self.frames)),
+            (self.tr("Background"), bool(self.background) or remote),
+            (self.tr("Preset or parameter set"), has_config),
+            (
+                self.tr("First order"),
+                has_config and self.config.demod.order is not None,
+            ),
+        ]
 
     def schedule(self) -> None:
         """Recompute after the short delay (restarts the delay)."""
+        self.state_changed.emit()
         self._timer.start()
 
     def recompute_now(self) -> None:
@@ -172,12 +219,19 @@ class ReconstructionController(QObject):
         problem = self.problem()
         frame = self.frames[self.frame_index] if self.frames else None
         if problem and frame is not None and "products" in frame.meta:
-            # live frame without a local reconstruction setup: show the service's products
+            # live frame without a local reconstruction setup: show the service's
+            # products
             key = next(self._keys)
             self._wanted = key
-            self._runner.submit(key, self._compute_live, np.asarray(frame.image),
-                                dict(frame.meta["products"]), self.config, self.phase_mode,
-                                self.unwrap_method)
+            self._runner.submit(
+                key,
+                self._compute_live,
+                np.asarray(frame.image),
+                dict(frame.meta["products"]),
+                self.config,
+                self.phase_mode,
+                self.unwrap_method,
+            )
             return
         if problem:
             self.failed.emit(problem)
@@ -185,36 +239,79 @@ class ReconstructionController(QObject):
         key = next(self._keys)
         self._wanted = key
         state_key = self.state_key()
-        reuse = (self.last_preview is not None and state_key == self._last_state_key
-                 and self.filter_mask is None and hasattr(self.compute, "repropagate"))
-        args = (np.asarray(self.frames[self.frame_index].image), list(self.background or []),
-                self.config, self.z_m, self.phase_mode, self.unwrap_method, self.delta_n,
-                self.filter_mask, state_key, self.last_preview if reuse else None)
+        reuse = (
+            self.last_preview is not None
+            and state_key == self._last_state_key
+            and self.filter_mask is None
+            and hasattr(self.compute, "repropagate")
+        )
+        args = (
+            np.asarray(self.frames[self.frame_index].image),
+            list(self.background or []),
+            self.config,
+            self.z_m,
+            self.phase_mode,
+            self.unwrap_method,
+            self.delta_n,
+            self.filter_mask,
+            state_key,
+            self.last_preview if reuse else None,
+        )
         self._runner.submit(key, self._compute, *args)
 
     def state_key(self) -> tuple:
-        """Identity of frame, background and configuration (everything except z and display)."""
+        """Identity of frame, background and configuration (everything except z and
+        display)."""
         frame = self.frames[self.frame_index]
-        return (id(self.frames), self.frame_index, frame.index, id(self.background),
-                self.config.config_hash(), id(self.filter_mask))
+        return (
+            id(self.frames),
+            self.frame_index,
+            frame.index,
+            id(self.background),
+            self.config.config_hash(),
+            id(self.filter_mask),
+        )
 
-    def _compute(self, hologram, background, config, z_m, phase_mode, unwrap_method, delta_n,
-                 filter_mask, state_key, cached_preview):
-        if cached_preview is not None:  # only z changed: re-propagate the cached field (L3)
-            result = self.compute.repropagate(state_key, hologram, background, config, z_m)
+    def _compute(
+        self,
+        hologram,
+        background,
+        config,
+        z_m,
+        phase_mode,
+        unwrap_method,
+        delta_n,
+        filter_mask,
+        state_key,
+        cached_preview,
+    ):
+        if (
+            cached_preview is not None
+        ):  # only z changed: re-propagate the cached field (L3)
+            result = self.compute.repropagate(
+                state_key, hologram, background, config, z_m
+            )
             preview = dataclasses.replace(
-                cached_preview, phase=np.asarray(result.phase_rad),
+                cached_preview,
+                phase=np.asarray(result.phase_rad),
                 intensity=np.asarray(result.intensity_rel),
-                z=float(z_m if z_m is not None else cached_preview.z))
+                z=float(z_m if z_m is not None else cached_preview.z),
+            )
             self.repropagations += 1
         else:
-            preview = self.compute.demod(hologram, background, config, z_m=z_m,
-                                         filter_mask=filter_mask)
+            preview = self.compute.demod(
+                hologram, background, config, z_m=z_m, filter_mask=filter_mask
+            )
         unwrapped = None
         if phase_mode in ("unwrapped", "height"):
             unwrapped = self.compute.unwrap(preview.phase, unwrap_method)
-        display = build_display(preview, config, unwrapped_phase=unwrapped, phase_mode=phase_mode,
-                                delta_n=delta_n)
+        display = build_display(
+            preview,
+            config,
+            unwrapped_phase=unwrapped,
+            phase_mode=phase_mode,
+            delta_n=delta_n,
+        )
         return preview, display, state_key
 
     def _compute_live(self, hologram, products, config, phase_mode, unwrap_method):
@@ -222,12 +319,15 @@ class ReconstructionController(QObject):
         unwrapped = None
         if phase_mode != "wrapped" and products.get("phase_rad") is not None:
             unwrapped = self.compute.unwrap(products["phase_rad"], unwrap_method)
-        display = build_live_display(hologram, spectrum, products, config=config,
-                                     unwrapped_phase=unwrapped)
+        display = build_live_display(
+            hologram, spectrum, products, config=config, unwrapped_phase=unwrapped
+        )
         return None, display, None
 
     def _on_result(self, key: int, value: Any) -> None:
-        if key != self._wanted:  # an older request finished after a newer one was submitted
+        if (
+            key != self._wanted
+        ):  # an older request finished after a newer one was submitted
             return
         self.last_preview, self.last_display, self._last_state_key = value
         self.display_ready.emit(self.last_display)
@@ -236,7 +336,9 @@ class ReconstructionController(QObject):
         if key == self._wanted:
             self.failed.emit(message)
 
-    def calibrate_order(self, dc_radius: float | None = None, max_frames: int = 8) -> Any:
+    def calibrate_order(
+        self, dc_radius: float | None = None, max_frames: int = 8
+    ) -> Any:
         """Auto-calibrate the first order on the current frames (``calibrate_order``).
 
         Runs in the calling thread (the panels call it through ``MainWindow.run_job``).
@@ -245,8 +347,12 @@ class ReconstructionController(QObject):
             raise ValueError(self.problem() or "nothing to calibrate")
         radius = dc_radius if dc_radius is not None else self.config.dhm.dc_radius
         if radius is None or not np.isfinite(radius):
-            raise ValueError("The DC radius is not set in the parameter set (dhm.dc_radius).")
-        return self.compute.calibrate_order([f.image for f in self.frames[:max_frames]], radius)
+            raise ValueError(
+                "The DC radius is not set in the parameter set (dhm.dc_radius)."
+            )
+        return self.compute.calibrate_order(
+            [f.image for f in self.frames[:max_frames]], radius
+        )
 
     def shutdown(self) -> None:
         """Stop the compute worker."""

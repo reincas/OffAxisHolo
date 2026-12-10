@@ -35,15 +35,19 @@ def test_operator_edit_and_session_round_trip(window, tmp_path, qtbot):
     again = MainWindow(session_path=tmp_path / "session.json", settings=settings)
     qtbot.addWidget(again)
     assert again.operator == "HR"
-    assert [a.text() for a in again.recent_menu.actions()] == [str(tmp_path / "holo.tif")]
+    assert [a.text() for a in again.recent_menu.actions()] == [
+        str(tmp_path / "holo.tif")
+    ]
 
 
 def test_corrupt_session_is_set_aside(tmp_path, qtbot):
     from PySide6.QtCore import QSettings
 
     (tmp_path / "session.json").write_text("{broken", encoding="utf-8")
-    win = MainWindow(session_path=tmp_path / "session.json",
-                     settings=QSettings(str(tmp_path / "s.ini"), QSettings.IniFormat))
+    win = MainWindow(
+        session_path=tmp_path / "session.json",
+        settings=QSettings(str(tmp_path / "s.ini"), QSettings.IniFormat),
+    )
     qtbot.addWidget(win)
     assert (tmp_path / "session.json.corrupt").exists()
     assert any("corrupt" in line for line in win.log_dock.lines())
@@ -56,8 +60,9 @@ def test_run_job_one_per_area_progress_and_cancel(window, qtbot):
         progress(0.5, "half")
         return 7
 
-    with qtbot.waitSignal(window.run_job("io", op, on_success=results.append).finished,
-                          timeout=3000):
+    with qtbot.waitSignal(
+        window.run_job("io", op, on_success=results.append).finished, timeout=3000
+    ):
         pass
     assert results == [7]
 

@@ -6,10 +6,22 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from offaxisholo.gui.sources import (ArraySource, FileSource, Frame, ImageSource, LiveSource,
-                                     ReplaySource, VideoSource, open_source)
+from offaxisholo.gui.sources import (
+    ArraySource,
+    FileSource,
+    Frame,
+    ImageSource,
+    LiveSource,
+    ReplaySource,
+    VideoSource,
+    open_source,
+)
 
-EXAMPLE = Path(__file__).resolve().parents[1] / "fixtures" / "nanofactorysystem_dhm_example.h5"
+EXAMPLE = (
+    Path(__file__).resolve().parents[1]
+    / "fixtures"
+    / "nanofactorysystem_dhm_example.h5"
+)
 
 
 def test_array_source_frames_are_read_only_copies():
@@ -36,7 +48,7 @@ def test_array_source_refuses_bad_shapes():
 
 def test_file_source_reads_tif_stack_png16_and_npy(tmp_path):
     cv2 = pytest.importorskip("cv2")
-    a = (np.arange(64, dtype=np.uint16).reshape(8, 8) * 1000)
+    a = np.arange(64, dtype=np.uint16).reshape(8, 8) * 1000
     b = a[::-1].copy()
     cv2.imwritemulti(str(tmp_path / "stack.tif"), [a, b])
     cv2.imwrite(str(tmp_path / "one.png"), a)
@@ -95,14 +107,24 @@ class FakeSub:
 
 
 def _message(i, image):
-    return SimpleNamespace(payload={"live_frame_id": i, "host_time_utc": "2026-12-05T10:00:00Z",
-                                    "exposure_us": 16800.0},
-                           buffers={"hologram": image})
+    return SimpleNamespace(
+        payload={
+            "live_frame_id": i,
+            "host_time_utc": "2026-12-05T10:00:00Z",
+            "exposure_us": 16800.0,
+        },
+        buffers={"hologram": image},
+    )
 
 
 def test_live_source_keeps_newest_and_never_controls_the_service():
-    sub = FakeSub([_message(1, np.zeros((4, 4), np.uint8)), _message(2, np.ones((4, 4), np.uint8)),
-                   SimpleNamespace(payload={"live_frame_id": 3}, buffers={})])
+    sub = FakeSub(
+        [
+            _message(1, np.zeros((4, 4), np.uint8)),
+            _message(2, np.ones((4, 4), np.uint8)),
+            SimpleNamespace(payload={"live_frame_id": 3}, buffers={}),
+        ]
+    )
     source = LiveSource(subscription=sub)
     frame = source.latest()
     assert frame.index == 2 and frame.image.max() == 1 and frame.exposure_us == 16800.0

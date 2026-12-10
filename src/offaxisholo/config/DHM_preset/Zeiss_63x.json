@@ -7,7 +7,7 @@
   "xPixelSizeUm": 0.0869,
   "yPixelSizeUm": 0.0869,
   "wavelengthUm": 0.6749,
-  "propagationDistance": 1.1e-7,
+  "propagationDistance": -2e-6,
   "pixelPitch": [
     0.0869e-6,
     0.0869e-6

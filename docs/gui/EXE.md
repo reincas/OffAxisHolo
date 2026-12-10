@@ -48,7 +48,7 @@ The archive is the deliverable (the launcher needs the `_internal` folder next t
 |---|---|---|---|
 | 1 | Start `offaxisholo-viewer.exe` on a PC without Python | main window, log dock, operator = Windows account | |
 | 2 | File ▸ Open hologram: a 16-bit tif stack | frames counted, *Frame* box enabled | |
-| 3 | File ▸ Open background, Source ▸ Parameter set | four views filled, sideband circle on the order | |
+| 3 | Open background…, DHM preset (or Load parameter set…) | four views filled, sideband circle on the order | |
 | 4 | Drag the circle; change z | views update; z re-propagates | |
 | 5 | Analysis ▸ Stability, Probes | map and series appear | |
 | 6 | File ▸ Export reconstruction | new folder with `.npy` and `meta.json` (method, limitations, config_hash) | |

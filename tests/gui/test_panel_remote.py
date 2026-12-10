@@ -1,4 +1,5 @@
-"""Remote computation for embedded use (L14) against dhmconnect.testing with previews."""
+"""Remote computation for embedded use (L14) against dhmconnect.testing with
+previews."""
 
 import numpy as np
 import pytest
@@ -6,8 +7,12 @@ import pytest
 pytest.importorskip("zmq")
 pytest.importorskip("dhmconnect.testing")
 
-from offaxisholo.gui.compute import (LocalCompute, RemoteCompute, RemoteOnlyError,  # noqa: E402
-                                     make_compute)
+from offaxisholo.gui.compute import (  # noqa: E402
+    LocalCompute,
+    RemoteCompute,
+    RemoteOnlyError,
+    make_compute,
+)
 from offaxisholo.gui.controller import ReconstructionController  # noqa: E402
 from offaxisholo.gui.sources import ArraySource  # noqa: E402
 
@@ -56,18 +61,25 @@ def test_remote_only_refuses_every_local_computation(service):
     with pytest.raises(RemoteOnlyError):
         compute.radial_psd(np.zeros((4, 4)), (1.0, 1.0))
     allowed = make_compute("remote", client.previews)
-    assert allowed.radial_psd(np.random.default_rng(0).normal(size=(32, 32)), (0.1, 0.1))
+    assert allowed.radial_psd(
+        np.random.default_rng(0).normal(size=(32, 32)), (0.1, 0.1)
+    )
 
 
 def test_views_compute_on_the_service(qtbot, service, remote_config):
     _, client, frames = service
-    controller = ReconstructionController(make_compute("remote_only", client.previews), delay_ms=1)
+    controller = ReconstructionController(
+        make_compute("remote_only", client.previews), delay_ms=1
+    )
     try:
         with qtbot.waitSignal(controller.display_ready, timeout=15000) as blocker:
             controller.set_config(remote_config)
             controller.set_source(ArraySource(frames))  # no local background needed
         display = blocker.args[0]
-        assert display.meta["remote"] is True and display.spectrum.data.shape == (64, 64)
+        assert display.meta["remote"] is True and display.spectrum.data.shape == (
+            64,
+            64,
+        )
         assert display.phase.pixel == pytest.approx((0.0869, 0.0869))
         assert display.phase.title == "Phase (unwrapped)"  # unwrapped on the service
         with qtbot.waitSignal(controller.display_ready, timeout=15000):
@@ -81,12 +93,13 @@ def test_views_compute_on_the_service(qtbot, service, remote_config):
 def test_remote_stability_map(service):
     _, client, frames = service
     result = make_compute("remote_only", client.previews).averaged_with_stability(
-        list(frames), [], None)
+        list(frames), [], None
+    )
     assert result.stability.shape[0] > 0 and np.nanmax(result.stability) <= 1.0001
 
 
 def test_sources_declare_their_compute_capability(service):
-    from offaxisholo.gui.sources import FileSource, LiveSource
+    from offaxisholo.gui.sources import LiveSource
 
     assert ArraySource(np.zeros((4, 4))).compute == "local"
     assert LiveSource.compute == "remote"

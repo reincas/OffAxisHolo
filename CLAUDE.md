@@ -105,7 +105,7 @@ black . && ruff check --fix .         # formatting and linting (line length 88)
 - `analysis.spectral`: `radial_psd(values, pixel_um, mask=, n_bins=32, detrend="plane")` → (frequency in 1/µm, PSD in unit² · µm²), the normalisation of `mira.noise.radial_psd` (Parseval). MIRA wraps both (MI-74, MI-75).
 
 **Facts from the hardware analysis that matter here**
-- Camera: Basler acA1920-155um, ROI 1024 × 1024, 8 bit (1 MiB per frame), exposure about 16.8 ms. Zeiss 63x preset: pixel pitch 0.0869 µm in the object plane, `dcRadius` 304, `propagationDistance` 1.1e-7 m, while a focus of about −2.6 µm was measured (open decision G4 / O1).
+- Camera: Basler acA1920-155um, ROI 1024 × 1024, 8 bit (1 MiB per frame), exposure about 16.8 ms. Zeiss 63x preset: pixel pitch 0.0869 µm in the object plane, `dcRadius` 304, `propagationDistance` −2e-6 m (maintainer, 2026-12-07; was 1.1e-7 m; about −2.6 µm was measured, G4 / O1).
 - The pixel size reported by Koala configuration 180 belongs to a 20x objective (finding B17). The pixel size always comes from the parameter set, never from the device.
 - The DHM-PC driver supports CUDA 13 (maintainer, 2026-11-16). Python is not installed there yet (the PC was only reached through the C server so far); target: **Python 3.14** with `uv` (G9, 2026-11-18). DxDiag 2026-11-18: NVIDIA RTX A2000 12 GB, Windows 11 Pro, i9-14900K, 64 GB; repeated GPU TDR events (LiveKernelEvent 141) → keep kernels short (master plan v0.4 §10).
 

@@ -257,6 +257,22 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
 | Q8 background lifetime | O6 |
 | Q9 live stream for control | NanoFactorySystem_automated T72 (operating modes), O8 |
 
+- [ ] L20: Flaky GUI test `test_run_job_one_per_area_progress_and_cancel` (found during L17) [phase: 6]
+  - Priority: low
+  - Size: S
+  - Depends on: –
+  - Done when: the test passes in 20 consecutive full runs of `tests/gui` (it failed once in four runs on 2026-12-07 and passes alone; probably a timing assumption about progress / cancel of the `nfqt` job).
+- [ ] L21: GUI tests are skipped silently without pytest-qt (found during L16) [phase: 6]
+  - Priority: medium
+  - Size: S
+  - Depends on: –
+  - Done when: the install instructions for GUI development name `pytest-qt` (or an extra such as `[gui-test]` provides it) and the skip reason is visible in the pytest summary; the venv of the maintainer had no pytest-qt, so 33 of 51 GUI tests were never run (the dead buttons of L16 would also have needed a click test).
+- [ ] L22: Maintainer check of the reworked GUI on the real screen [phase: 6]
+  - Priority: high
+  - Size: S
+  - Depends on: L16–L19, nfqt Q5
+  - Done when: the maintainer opened a hologram and background with a preset on the Work-PC screen, the window fits and the docks resize; remarks are added as new todos.
+
 ## In Progress
 <!-- Claude Code moves a todo here when starting work. -->
 
@@ -336,6 +352,10 @@ Each item keeps the offline behaviour unchanged unless the todo says otherwise; 
     `live` extra waits for DHMConnect DL-C1, the script entry for L1. The `gui` extra may be added now.
 
 ## Done
+- [x] L16: Connect the dead panel buttons (found during the maintainer's GUI test 2026-12-07) — 2026-12-07 — "Open hologram…", "Open background…", "Load parameter set…" and "Save as new parameter-set version…" were never connected (only the File menu worked; the tests called the methods directly); now wired to the same dialogs, with a test that clicks them — commits: `e6ef872`.
+- [x] L17: Window fits the screen, docks resizable (found during the maintainer's GUI test 2026-12-07) — 2026-12-07 — the panels forced a minimum window size of 1622 × 1124 px on a 1920 × 1080 screen, so the analysis dock could not grow; all panel docks scroll (nfqt Q5 `add_dock(scroll=True)`), the minimum is now about 345 × 410 px, and nfqt keeps a restored window on the screen (85 % centred on the first start); the GUI package was formatted once with black / ruff (maintainer decision 2026-12-07) — commits: `3ced623`, `3916e02`; nfqt `c2cf201`.
+- [x] L18: DHM presets in the GUI (found during the maintainer's GUI test 2026-12-07) — 2026-12-07 — "DHM preset" box (Zeiss 63x / 20x) as alternative to parameter sets: wavelength, pitch, DC radius and z from the preset, first order located on every opened hologram, mask / crop / propagation index as `HologramProcessor`; remembered in the session, detected from the magnification of a `.zdc`; Zeiss 63x `propagationDistance` set to −2 µm (maintainer decision 2026-12-07); checked on a real 63x capture (order (−263, 245), 1.2 s) — commits: `055a04d`, `7d79d43`, `61ab826`.
+- [x] L19: Readiness checklist and Reconstruct button (found during the maintainer's GUI test 2026-12-07) — 2026-12-07 — the source dock shows ✓ / ✗ for hologram, background, preset or parameter set and first order, plus a Reconstruct button (automatic recomputation kept, maintainer 2026-12-07); problem texts name the real buttons — commits: `ae3d77b`, `61ab826`.
 - [x] P21: First hologram filters for `offaxisholo.preprocessing` — 2026-12-06 — `median`, `gaussian`, `hot_pixel` (+ `hot_pixel_map` from dark / flat frames; detection on the hologram only with an explicit threshold, because fringes hide hot pixels) in `preprocessing/filters.py`, registered, NumPy and CuPy, selectable in `HologramProcessor.run(filter_applied=)` and `ReconstructionPipeline.run_reconstruction(list_filters=)`; default unchanged (golden test); limits measured on the synthetic hologram (median 3 × 3 needs a carrier period of several pixels) — commits: `d8f5bd2`, `7847ffc`. Evaluation on real holograms with the golden base (P24).
 - [x] P22: Speckle fusion of several positions in OffAxisHolo — 2026-12-06 — maintainer: needed here more than in MIRA; `reconstruction/speckle_fusion.py` (`register_shift` two-stage sub-pixel registration, `fourier_shift`, `fuse_fields` with piston / optional tilt / reference mask / `min_count` / iterations, `fuse_processors`, `FusionResult.to_record`), NumPy and CuPy; synthetic tests (shift ≤ 0.03 px, camera-fixed speckle halved or better with 9 positions); USAGE.md §9 — commits: `82c38d3`, `e5da55f`. Evaluation on real data with protocol D of the golden base (P23).
 - [x] K28: Remove the deprecated field names `z`, `wavelength`, `pixel_pitch` — 2026-12-06 — closed by decision: the maintainer keeps the Python aliases and the old JSON keys permanently; only the new names are written; no release tag needed.

@@ -1070,6 +1070,25 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Commits:** `12d6132` feat(pipeline): enable the numerical compensation in ReconstructionPipeline [P17]
 - **Follow-ups:** real pairs from the golden base
 
+### 2026-12-07 16:54 CET — [L16, L17, L18, L19] GUI usability fixes after the maintainer's test
+- **Status:** done (maintainer check on the real screen open: L22)
+- **Changes:**
+  - `src/offaxisholo/gui/*.py`, `src/offaxisholo/gui/panels/*.py`, `tests/gui/*.py`: formatted once with black / ruff (maintainer decision; the GUI was never formatted and blocked the pre-commit hook)
+  - `src/offaxisholo/gui/workspace.py`: panel buttons connected (L16), scrolling docks (L17), preset restore / detection and export id (L18)
+  - `src/offaxisholo/gui/presets.py` (new): library DHM presets → `RealtimeConfig` (L18)
+  - `src/offaxisholo/gui/panels/parameters.py`: preset box, automatic order location, `source_id` (L18)
+  - `src/offaxisholo/gui/models.py`: `AppState.preset` (L18)
+  - `src/offaxisholo/gui/controller.py`: `checklist()`, `state_changed`, problem texts (L19)
+  - `src/offaxisholo/gui/panels/source.py`: Reconstruction box with checklist and Reconstruct button (L19)
+  - `src/offaxisholo/config/DHM_preset/Zeiss_63x.json`: `propagationDistance` 1.1e-7 → −2e-6 m (maintainer decision); `CLAUDE.md`: hardware fact
+  - `tests/gui/test_presets.py` (new), `tests/gui/test_panel_workspace.py`: click test, preset workflow, checklist
+  - `docs/gui/USER_GUIDE.md`, `docs/gui/EXE.md`: three-step workflow
+  - `TODO.md`: L16–L19 done, new L20–L22
+  - nfqt (own repository, branch `feat/q5-fit-screen`): scrolling docks, `fit_to_screen` (Q5)
+- **Tests:** `tests/gui` + `tests/test_import_hygiene.py` 83 passed (offscreen, pytest-qt installed into the venv); all other tests 458 passed, 18 skipped; nfqt 43 passed. Real data: `dhm_Hollow_rectangle_0_after.zdc` with `_before.zdc` as background: preset Zeiss 63x detected, order (−263, 245), reconstruction shown, unwrapped phase −8.3 … 8.0 rad. Measured: window minimum 1622 × 1124 px before, about 345 × 410 px after.
+- **Commits:** `3ced623` chore(gui): format the GUI package and its tests with black and ruff [L17], `e6ef872` fix(gui): connect the open, background, parameter-set and save buttons [L16], `3916e02` fix(gui): let every panel dock scroll so the window fits the screen [L17], `055a04d` feat(config): set the Zeiss 63x propagation distance to -2 um [L18], `7d79d43` feat(gui): choose a library DHM preset instead of a parameter set [L18], `ae3d77b` feat(gui): show a readiness checklist and a Reconstruct button [L19], `61ab826` docs(gui): describe the three-step workflow with presets [L18, L19]; nfqt `c2cf201`
+- **Follow-ups:** L20 (flaky run_job test), L21 (pytest-qt for GUI tests), L22 (maintainer check); merge nfqt `feat/q5-fit-screen` together with this branch (the GUI needs `add_dock(scroll=)`); a full GUI test run once hung for 10 min and could not be reproduced (three later runs 12–21 s)
+
 ### 2026-12-09 19:02 CET — [L0, K28] Master plan v0.6 copy, CLAUDE.md facts, K28 decided row
 - **Status:** done
 - **Changes:**
