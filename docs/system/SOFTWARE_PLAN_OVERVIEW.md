@@ -1,6 +1,9 @@
 # Software plan — real-time feedback 2PP system: overview
 
-Status: v0.5, 2026-12-05: v0.4 plus the GUI decisions GUI-E1–E11 of 2026-12-02 (§12: shared Qt package
+Status: v0.6, 2026-12-09: v0.5 plus the GUI decisions GUI-E5 and GUI-E6 in §12 (they were missing) and the
+state of the milestones in §8.
+
+v0.5, 2026-12-05: v0.4 plus the GUI decisions GUI-E1–E11 of 2026-12-02 (§12: shared Qt package
 `nfqt`, its dependency edges, "nothing is computed on the Work-PC", `mira.gui`, UI metadata, delivery,
 English UI); the coordinate frames of T183 follow after the lab check A9.7.
 
@@ -227,15 +230,15 @@ or implement only the part that does not depend on them (see the partial-work ru
 
 ## 8. Milestones towards Release V1.0
 
-| Step | Content | Result | Hardware |
-|---|---|---|---|
-| S0 | Hygiene (done 2026-11-18: legacy/attic moves, translations), decisions (done 2026-11-18), master plan v0.4 in all repositories, contracts v1 (DL-A3, DL-A4), parameter-set schema (O11), material seed (G7). | Clean baselines, frozen contracts. | no |
-| S1 | OffAxisHolo product API (K8, K9, K16), dhmconnect protocol + service on sim/replay incl. groups (DL-B1–B7, DL-C1/C2), nanofactorysystem adapter with fake (T82–T84), MIRA product types (MI-10). | Dry run of an experiment through the service without hardware. | no |
-| S2 | Hardware: DL-H1 (Koala binding G8, Python 3.14, TDR check), real gateway (DL-H2), measurements (DL-H3), operation (DL-H4: Task Scheduler + watchdog), GPU validation (K14), service mode (T86, T87). | Masterplan stage R1. | yes |
-| S3 | Information model and operating modes (T78–T81, T88–T92), calibration mapping, focus from the corner markers, target rasteriser, MIRA comparison (MI-50–MI-53). | Masterplan stage R2 (monitor, shadow). | partly |
-| S4 | Plan generator (T85), registration, fusion, stitching, unwrapping per tile (MI-20–MI-42, DL-B9), speckle / position study (K13, MI-31), orphan recovery, raw transfer, archive tool. | Large structures, known noise floor. | partly |
-| S5 | OffAxisHolo GUI (L0–L8), camera live feed (T93–T95), run control (T96, T97), system GUI (F15). | Usability. | partly |
-| S6 | Process model and controller (F16). | Masterplan stage R3, after V1.0. | yes |
+| Step | Content | Result | Hardware | State 2026-12-09 |
+|---|---|---|---|---|
+| S0 | Hygiene (done 2026-11-18: legacy/attic moves, translations), decisions (done 2026-11-18), master plan v0.4 in all repositories, contracts v1 (DL-A3, DL-A4), parameter-set schema (O11), material seed (G7). | Clean baselines, frozen contracts. | no | done |
+| S1 | OffAxisHolo product API (K8, K9, K16), dhmconnect protocol + service on sim/replay incl. groups (DL-B1–B7, DL-C1/C2), nanofactorysystem adapter with fake (T82–T84), MIRA product types (MI-10). | Dry run of an experiment through the service without hardware. | no | done except K9 / K10 (in progress) and DL-B4a (waits for K9) |
+| S2 | Hardware: DL-H1 (Koala binding G8, Python 3.14, TDR check), real gateway (DL-H2), measurements (DL-H3), operation (DL-H4: Task Scheduler + watchdog), GPU validation (K14), service mode (T86, T87). | Masterplan stage R1. | yes | T86 done; DL-H1–H5, K14, T87 not started |
+| S3 | Information model and operating modes (T78–T81, T88–T92), calibration mapping, focus from the corner markers, target rasteriser, MIRA comparison (MI-50–MI-53). | Masterplan stage R2 (monitor, shadow). | partly | MI-50–MI-53, T79–T81, DL-B20 done; T78 blocked (T101), T88–T92, T107 open |
+| S4 | Plan generator (T85), registration, fusion, stitching, unwrapping per tile (MI-20–MI-42, DL-B9), speckle / position study (K13, MI-31), orphan recovery, raw transfer, archive tool. | Large structures, known noise floor. | partly | software done; K13 in progress, generator defaults after M4; fusion alignment MI-103 / P22 / P23 |
+| S5 | OffAxisHolo GUI (L0–L8), camera live feed (T93–T95), run control (T96, T97), system GUI (F15). | Usability. | partly | done 2026-12-05 (L0–L14, MI-90–MI-99, T93–T97, T191–T199, `nfqt`); usability fixes L16–L19 and open L20–L22, Q3 |
+| S6 | Process model and controller (F16). | Masterplan stage R3, after V1.0. | yes | not started |
 
 S3 can start in parallel to S2. S5 can start once S1 exists. The planning session P1 (K18) took place on
 2026-11-17/18 (G10).
@@ -286,7 +289,7 @@ maps ≤ 50 nm); speckle: selection of bad captures, adaptive capture pattern; o
 the DHM-PC; raise the Python version of all PCs together and the Work-PC to Windows 11 (after consulting
 Aerotech / INtime); optional 2.5/10 GbE card; in-depth code optimisation once everything is in use.
 
-## 12. GUIs (v0.5, decisions GUI-E1–E11 of 2026-12-02)
+## 12. GUIs (v0.5 / v0.6, decisions GUI-E1–E11 of 2026-12-02)
 
 | ID | Decision | Where |
 |---|---|---|
@@ -294,6 +297,8 @@ Aerotech / INtime); optional 2.5/10 GbE card; in-depth code optimisation once ev
 | GUI-E2 | Nothing is computed on the Work-PC (extends O8): the system GUI embeds the OffAxisHolo and MIRA views with a remote source; display operations that need computation (demodulation, re-propagation, unwrapping, stability, comparisons) are preview requests to the DHM service. | nanofactorysystem T199, OffAxisHolo L14, DHMConnect DL-A12 / DL-C4 |
 | GUI-E3 | `mira.gui` is a small program of its own (`mira-gui`: Deviation, Registration, Surface). | MIRA MI-90 … MI-95 |
 | GUI-E4 | UI metadata in `dataclasses.field(metadata={"ui": …})` with the same keys in all libraries (`UI_KEYS`); typed fronts of the free settings dicts; units in field names. | nanofactorysystem T186, OffAxisHolo K26, MIRA MI-98 |
+| GUI-E5 | The layout map is drawn with pyqtgraph on one layout model (substrate → experiment → cells / fields → markers). | nanofactorysystem T184, T193 |
+| GUI-E6 | Video recording stays as decided in C2 (`mp4v` default, lossless `h5` opt-in); the CPU load is measured later and the format switched only if needed. | nanofactorysystem T94, F42 |
 | GUI-E7 | Sub-pixel carrier only as a study; the kernel default stays. | OffAxisHolo P20 |
 | GUI-E8 | Delivery with `uv`; an EXE only for the offline viewers (optional). | OffAxisHolo L15, MIRA MI-95 |
 | GUI-E9 | English UI, every visible text through `tr()`. | all GUIs |
