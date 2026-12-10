@@ -1099,3 +1099,24 @@ Format and rules: see "Work log (mandatory)" in CLAUDE.md. Work before 2026-11-1
 - **Tests:** none (documentation only); baseline of the day on `fix/gui-usability`: 509 passed, 21 skipped (venv `%LOCALAPPDATA%\nanofactory-venvs\oah`)
 - **Commits:** `a11cc73` docs(system): copy master plan v0.6; `ade9033` docs: bring the CLAUDE.md facts up to date; this `docs(todo)` commit
 - **Follow-ups:** none (branch `docs/plan-v0.6-and-claude-md` from `Holo_HR` for the maintainer to merge; independent of `fix/gui-usability`)
+
+### 2026-12-09 19:24 CET — [L23, L24, L25, L26, L27] GUI acceptance test and fixes
+- **Status:** done
+- **Changes:**
+  - `src/offaxisholo/gui/sources.py`: colour pages converted to grey (L23)
+  - `src/offaxisholo/gui/workspace.py`: failure message cleared by the next result (L24)
+  - `src/offaxisholo/gui/panels/source.py`: missing dhmconnect explained on both live buttons (L25)
+  - `src/offaxisholo/gui/controller.py`: size checks in `problem()` / `checklist()`, `frames_changed` on a shape change (L26); `schedule(restart=False)` for live frames (L27)
+  - `tests/gui/test_sources.py` (L23), `tests/gui/test_panel_workspace.py` (L24–L27): one regression test per fix
+  - `TODO.md`: L23–L27 to Done, new L28 (minor findings)
+- **Tests:** OffAxisHolo full suite 514 passed, 21 skipped (oah venv, nfqt `feat/q5-fit-screen`); GUI driven offscreen with `data/developed/DOE1.tif` + `DOE_background.tif` (63x) and `data/print/rect1.png` (20x): checklist, Reconstruct, views, PSD, stability, probes, z refocus, height mode, export, experiment browser, simulated live
+- **Commits:** `c239a03`, `dbf4f6f`, `6c1dd6c`, `d36edfb`, `761e8da` (branch `fix/gui-acceptance` on `fix/gui-usability`)
+- **Follow-ups:** L28; merge order nfqt Q5 → `fix/gui-usability` → `fix/gui-acceptance`; L22 (maintainer check on the real screen) still open
+
+### 2026-12-09 23:27 CET — [L29] Design review findings recorded
+- **Status:** done (todo recorded; implementation open)
+- **Changes:**
+  - `TODO.md`: new L29 (plain axes on the profile and analysis plots, Parameters/Sideband docks at 1280×720)
+- **Tests:** OffAxisHolo GUI 63 passed against a temporary merge of nfqt Q5 + Q6 + Q7
+- **Commits:** see the docs(todo) commit of this entry
+- **Follow-ups:** L29 after nfqt Q5 and Q7 are merged

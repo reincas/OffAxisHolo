@@ -219,11 +219,28 @@ def _read_image_file(path: Path) -> np.ndarray:
     if suffix in (".tif", ".tiff"):
         ok, pages = cv2.imreadmulti(str(path), flags=cv2.IMREAD_UNCHANGED)
         if ok and pages:
+            pages = [_grey(page) for page in pages]
             return np.stack(pages) if len(pages) > 1 else pages[0]
     data = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
     if data is None:
         raise OSError(f"could not read {path} (missing file or unsupported format)")
-    return data
+    return _grey(data)
+
+
+def _grey(page: np.ndarray) -> np.ndarray:
+    """One image page as a 2-D grey image.
+
+    A colour page (H, W, 3 or 4) would otherwise be taken for a stack of H frames of
+    W x 3. The conversion is the one of the offline ``io.loader.DataLoader``
+    (``cv2.COLOR_BGR2GRAY`` / ``COLOR_BGRA2GRAY``), so GUI and library see the same
+    hologram.
+    """
+    if page.ndim == 3 and page.shape[-1] in (3, 4):
+        import cv2
+
+        code = cv2.COLOR_BGRA2GRAY if page.shape[-1] == 4 else cv2.COLOR_BGR2GRAY
+        return cv2.cvtColor(page, code)
+    return page
 
 
 class FileSource(_StackSource):

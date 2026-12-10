@@ -321,3 +321,94 @@ def test_checklist_and_reconstruct_button(
     workspace.controller.schedule()
     with qtbot.waitSignal(workspace.controller.display_ready, timeout=10000):
         qtbot.mouseClick(source.reconstruct_button, Qt.LeftButton)
+
+
+def test_a_reconstruction_clears_the_message_of_an_earlier_failure(
+    qtbot, workspace, window, tmp_path, synthetic_source, synthetic_config
+):
+    """Hologram first, background later: the hint "Open background frames …" must not
+    stay in the status bar once the reconstruction is shown (found during the GUI
+    acceptance test of 2026-12-09)."""
+    holo, bg = _write_inputs(tmp_path, synthetic_source)
+    workspace.controller.set_config(synthetic_config)
+    with qtbot.waitSignal(workspace.controller.failed, timeout=10000):
+        workspace.source.open_file(holo)
+    assert "background" in window.status_text.text()
+    with qtbot.waitSignal(workspace.controller.display_ready, timeout=10000):
+        workspace.source.open_background(bg)
+    assert window.status_text.text() == ""
+    window.show_status("Exported to somewhere")
+    workspace.controller.display_ready.emit(workspace.controller.last_display)
+    assert window.status_text.text() == "Exported to somewhere"
+
+
+def test_live_buttons_without_dhmconnect_explain_instead_of_raising(
+    workspace, monkeypatch
+):
+    """Connect and "Use simulated service" both answer with the install hint when
+    dhmconnect is missing (EXE test step 8; found during the GUI acceptance test of
+    2026-12-09: the simulated button raised ModuleNotFoundError in the slot)."""
+    import offaxisholo.gui.live as live
+
+    def missing(*_args, **_kwargs):
+        raise ModuleNotFoundError("No module named 'dhmconnect'")
+
+    monkeypatch.setattr(live, "start_simulated", missing)
+    monkeypatch.setattr(live, "connect", missing)
+    source = workspace.source
+    source.simulate_button.click()
+    assert "dhmconnect" in source.live_label.text()
+    assert source.connection is None
+    source.live_label.setText("")
+    source.connect_button.click()
+    assert "dhmconnect" in source.live_label.text()
+
+
+def test_a_hologram_of_another_size_is_reported_not_computed(
+    qtbot, workspace, tmp_path, synthetic_source, synthetic_config
+):
+    """Switching from a 128 x 128 file to 64 x 64 live frames keeps the old background
+    and configuration: the window says so instead of failing with an IndexError
+    (found during the GUI acceptance test of 2026-12-09)."""
+    from offaxisholo.gui.sources import Frame
+
+    _ready(qtbot, workspace, tmp_path, synthetic_source, synthetic_config)
+    controller = workspace.controller
+    assert controller.problem() == ""
+    changes = []
+    controller.frames_changed.connect(changes.append)
+    small = Frame(np.zeros((64, 64), np.float32), 0, None, {})
+    controller._timer.setInterval(60000)
+    controller.set_live_frame(small)
+    assert changes == [1]  # a preset in use locates the order again
+    problem = controller.problem()
+    assert "128" in problem and "64" in problem
+    checklist = dict(controller.checklist())
+    assert not all(checklist.values())
+    with qtbot.waitSignal(controller.failed, timeout=5000) as blocker:
+        controller.recompute_now()
+    assert "IndexError" not in blocker.args[0]
+    changes.clear()
+    controller.set_live_frame(small)  # same size again: nothing to re-locate
+    assert changes == []
+
+
+def test_live_frames_faster_than_the_delay_still_recompute(qtbot, workspace):
+    """The recompute delay must not starve under a steady live stream: frames every
+    20 ms with a 60 ms delay still give a recompute about every 60 ms (found during
+    the GUI acceptance test of 2026-12-09: at 10 fps and 150 ms the live view never
+    updated)."""
+    import time
+
+    from offaxisholo.gui.sources import Frame
+
+    controller = workspace.controller
+    controller._timer.setInterval(60)
+    attempts = []
+    controller.failed.connect(attempts.append)  # no configuration: every attempt fails
+    frame = Frame(np.zeros((32, 32), np.float32), 0, None, {})
+    end = time.monotonic() + 0.6
+    while time.monotonic() < end:
+        controller.set_live_frame(frame)
+        qtbot.wait(20)
+    assert len(attempts) >= 4

@@ -67,6 +67,32 @@ def test_file_source_reads_tif_stack_png16_and_npy(tmp_path):
         open_source(tmp_path / "experiment.h5")
 
 
+def test_file_source_reads_colour_files_as_one_grey_frame(tmp_path):
+    """A single-page colour TIFF or PNG is one hologram, not a stack of its rows.
+
+    Found during the GUI acceptance test of 2026-12-09: the DHM export
+    ``DOE1.tif`` (1024 x 1024 x 3) opened as 1024 frames of 1024 x 3. The grey
+    conversion is the one of the offline ``DataLoader`` (``cv2.COLOR_BGR2GRAY``).
+    """
+    cv2 = pytest.importorskip("cv2")
+    rng = np.random.default_rng(0)
+    colour = rng.integers(0, 256, (16, 16, 3), dtype=np.uint8)
+    expected = cv2.cvtColor(colour, cv2.COLOR_BGR2GRAY)
+    cv2.imwrite(str(tmp_path / "colour.tif"), colour)
+    cv2.imwrite(str(tmp_path / "colour.png"), colour)
+    cv2.imwrite(str(tmp_path / "alpha.png"), np.dstack([colour, colour[..., :1]]))
+    for name in ("colour.tif", "colour.png", "alpha.png"):
+        source = FileSource(tmp_path / name, tmp_path / "colour.tif")
+        assert len(source) == 1, name
+        assert source.frame(0).image.shape == (16, 16)
+        assert np.array_equal(source.frame(0).image, expected), name
+        assert source.background()[0].image.shape == (16, 16)
+    pages = [colour, colour[::-1].copy()]
+    cv2.imwritemulti(str(tmp_path / "colour_stack.tif"), pages)
+    stack = FileSource(tmp_path / "colour_stack.tif")
+    assert len(stack) == 2 and stack.frame(1).image.shape == (16, 16)
+
+
 def test_video_source_reads_grey_frames(tmp_path):
     cv2 = pytest.importorskip("cv2")
     path = tmp_path / "v.avi"
